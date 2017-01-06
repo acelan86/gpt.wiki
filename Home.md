@@ -1,4 +1,3 @@
-```javascript
 (function() {
     var window = this,
         document = this.document;
@@ -92,7 +91,7 @@
                 return a.apply(this, b)
             }
         },
-        // $d -> now
+        // now -> now
         now = function() {
             return +new Date
         },
@@ -250,16 +249,18 @@
             return a < b ? -1 : a > b ? 1 : 0
         };
     var nd = function(a, b) {
-            if (u(a)) return u(b) && 1 == b.length ? a.indexOf(b, 0) : -1;
+            if (isString(a)) {
+                return isString(b) && 1 == b.length ? a.indexOf(b, 0) : -1;
+            }
             for (var c = 0; c < a.length; c++)
                 if (c in a && a[c] === b) return c;
             return -1
         },
         H = function(a, b, c) {
-            for (var d = a.length, e = u(a) ? a.split("") : a, f = 0; f < d; f++) f in e && b.call(c, e[f], f, a)
+            for (var d = a.length, e = isString(a) ? a.split("") : a, f = 0; f < d; f++) f in e && b.call(c, e[f], f, a)
         },
         od = function(a, b) {
-            for (var c = a.length, d = [], e = 0, f = u(a) ? a.split("") : a, g = 0; g < c; g++)
+            for (var c = a.length, d = [], e = 0, f = isString(a) ? a.split("") : a, g = 0; g < c; g++)
                 if (g in f) {
                     var k = f[g];
                     b.call(void 0, k, g, a) && (d[e++] = k)
@@ -267,7 +268,7 @@
             return d
         },
         wa = function(a, b, c) {
-            for (var d = a.length, e = Array(d), f = u(a) ? a.split("") : a, g = 0; g < d; g++) g in f && (e[g] = b.call(c, f[g], g, a));
+            for (var d = a.length, e = Array(d), f = isString(a) ? a.split("") : a, g = 0; g < d; g++) g in f && (e[g] = b.call(c, f[g], g, a));
             return e
         },
         pd = function(a, b) {
@@ -278,16 +279,16 @@
             return c
         },
         qd = function(a, b) {
-            for (var c = a.length, d = u(a) ? a.split("") : a, e = 0; e < c; e++)
+            for (var c = a.length, d = isString(a) ? a.split("") : a, e = 0; e < c; e++)
                 if (e in d && b.call(void 0, d[e], e, a)) return !0;
             return !1
         },
         sd = function(a, b) {
             b = rd(a, b, void 0);
-            return 0 > b ? null : u(a) ? a.charAt(b) : a[b]
+            return 0 > b ? null : isString(a) ? a.charAt(b) : a[b]
         },
         rd = function(a, b, c) {
-            for (var d = a.length, e = u(a) ? a.split("") : a, f = 0; f < d; f++)
+            for (var d = a.length, e = isString(a) ? a.split("") : a, f = 0; f < d; f++)
                 if (f in e && b.call(c, e[f], f, a)) return f;
             return -1
         },
@@ -646,31 +647,30 @@
     //  o: message,
     //  j: reference
     // }
-    var qa = function(a, b, c, d, e) {
+    var qa = function(level, message, service, slot, reference) {
         this.l = new Date;
-        this.v = d || null;
-        this.u = c || null;
-        this.m = a;
-        this.o = b;
-        this.j = e || null
+        this.v = slot || null;
+        this.u = service || null;
+        this.m = level;
+        this.o = message;
+        this.j = reference || null
     };
-    h = qa.prototype;
-    h.getSlot = function() {
+    qa.prototype.getSlot = function() {
         return this.v
     };
-    h.getService = function() {
+    qa.prototype.getService = function() {
         return this.u
     };
-    h.getLevel = function() {
+    qa.prototype.getLevel = function() {
         return this.m
     };
-    h.getTimestamp = function() {
+    qa.prototype.getTimestamp = function() {
         return this.l
     };
-    h.getMessage = function() {
+    qa.prototype.getMessage = function() {
         return this.o
     };
-    h.getReference = function() {
+    qa.prototype.getReference = function() {
         return this.j
     };
     var ra = ["Debug", "Info", "Warning", "Error", "Fatal"];
@@ -686,105 +686,108 @@
     // {
     //  j: listeners
     // }
-    var sa = function() {
+    var EventObject = function() {
         this.j = []
     };
-    sa.prototype.getAllEvents = function() {
+    EventObject.prototype.getAllEvents = function() {
         return this.j
     };
-    sa.prototype.getEventsByService = function(a) {
-        return ta(this, function(b) {
+    EventObject.prototype.getEventsByService = function(a) {
+        return createListernerFilter(this, function(b) {
             return b.getService() === a
         })
     };
-    sa.prototype.getEventsBySlot = function(a) {
-        return ta(this, function(b) {
+    EventObject.prototype.getEventsBySlot = function(a) {
+        return createListernerFilter(this, function(b) {
             return b.getSlot() === a
         })
     };
-    sa.prototype.getEventsByLevel = function(a) {
-        return ta(this, function(b) {
+    EventObject.prototype.getEventsByLevel = function(a) {
+        return createListernerFilter(this, function(b) {
             return b.getLevel() >= a
         })
     };
-    // sa -> EventObject end
 
-    // ta -> EventLog
-    var ta = function(a, b) {
+    // ta -> filterListeners
+    var filterListeners = function(a, b) {
         for (var c = [], d = 0; d < a.j.length; ++d) b(a.j[d]) && c.push(a.j[d]);
         return c
     };
-    sa.prototype.log = function(a, b, c, d, e) {
+    EventObject.prototype.log = function(a, b, c, d, e) {
         a = new qa(a, b, c, d, e);
         this.j.push(a);
         return a
     };
-    sa.prototype.info = function(a, b, c, d) {
+    EventObject.prototype.info = function(a, b, c, d) {
         return this.log(1, a, b, c, d)
     };
-    sa.prototype.$a = function(a, b, c, d) {
+    EventObject.prototype.$a = function(a, b, c, d) {
         return this.log(2, a, b, c, d)
     };
-    sa.prototype.error = function(a, b, c, d) {
+    EventObject.prototype.error = function(a, b, c, d) {
         return this.log(3, a, b, c, d)
     };
-    // ta -> EventLog end
+    // sa ->  end
 
 
-    var ua = function() {
+    var getEventLog = function() {
         var a = getGT();
-        return a.debug_log || (a.debug_log = new sa)
+        return a.debug_log || (a.debug_log = new EventManager)
     };
-    B("getEventLog", ua);
+    setProp2GoogleTagObj("getEventLog", getEventLog);
 
 
-
-    var C = function(a) {
+    // C
+    var createMessageObject0arg = function(a) {
             return function() {
                 return new pa(a, [])
             }
         },
-        D = function(a) {
+    // D
+        createMessageObject1arg = function(a) {
             return function(b) {
                 return new pa(a, [b])
             }
         },
-        E = function(a) {
+    // E
+        createMessageObject2arg = function(a) {
             return function(b, c) {
                 return new pa(a, [b, c])
             }
         },
-        va = function(a) {
+    // va
+        createMessageObject3arg = function(a) {
             return function(b, c, d) {
                 return new pa(a, [b, c, d])
             }
         },
+    // xa
         xa = function(a) {
             return "[" + wa(a, function(a) {
-                return u(a) ? "'" + a + "'" : t(a) ? xa(a) : String(a)
+                return isString(a) ? "'" + a + "'" : isArray(a) ? xa(a) : String(a)
             }).join(", ") + "]"
         },
-        ya = C(1),
-        za = D(2),
-        Aa = D(3),
-        Ba = D(4),
-        Ca = D(5),
-        Da = D(6),
-        Ea = C(8),
-        Fa = va(9),
-        Ga = va(10),
-        Ha = E(12),
-        Ia = D(13),
-        Ja = D(14),
-        Ka = C(16),
-        La = va(17),
-        Ma = C(19),
-        Na = D(20),
-        Oa = D(21),
-        Pa = E(22),
-        Qa =
-        E(23),
-        Ra = D(26),
+        // messageObject id,    args
+        ya = C(1),      // 1,   0
+        za = D(2),      // 2,   1
+        Aa = D(3),      // 3,   1
+        Ba = D(4),      // 4,   1
+        Ca = D(5),      // 5,   1
+        Da = D(6),      // 6,   1
+        Ea = C(8),      // 8,   0
+        Fa = va(9),     // 9,   3
+        Ga = va(10),    // 10,  3
+        Ha = E(12),     // 12,  2
+        Ia = D(13),     // 13,  1
+        Ja = D(14),     // 14,  1
+        Ka = C(16),     // 16,  0
+        La = va(17),    // 17,  3
+        Ma = C(19),     // 19,  0
+        Na = D(20),     // 20,  1
+        Oa = D(21),     // 21,  1
+        Pa = E(22),     // 22,  2
+        Qa = E(23),     // 23,  2
+        Ra = D(26),     //
         Sa = D(27),
         Ta = D(28),
         Ua = D(30),
@@ -854,6 +857,7 @@
         $b = E(102),
         ac = E(103),
         bc = D(104);
+
     var Pd = function(a, b, c) {
         this.label = a;
         this.type = 4;
@@ -861,12 +865,12 @@
         this.value = c
     };
     var jg = function(a) {
-            this.l = gg();
+            this.l = getNow();
             this.u = Math.random() < a;
             this.events = [];
             this.w = {}
         },
-        gg = p.performance && p.performance.now ? z(p.performance.now, p.performance) : $d;
+        getNow = p.performance && p.performance.now ? z(p.performance.now, p.performance) : now;
     jg.prototype.install = function(a) {
         a = a || window;
         a.google_js_reporting_queue = a.google_js_reporting_queue || [];
@@ -884,9 +888,9 @@
             }
         },
         fk = function(a, b, c) {
-            var d = gg();
+            var d = getNow();
             c = c();
-            var e = gg();
+            var e = getNow();
             Bf(a, b, e - a.l - (d - a.l));
             return c
         },
@@ -907,12 +911,14 @@
                 return !1
             }
         },
-        hc = function(a, b) {
-            var c = a.createElement("script");
-            c.src = b;
-            (a = a.getElementsByTagName("script")[0]) && a.parentNode && a.parentNode.insertBefore(c, a)
+        // hc => appendScript
+        appendScript = function(doc, src) {
+            var script = doc.createElement("script");
+            script.src = src;
+            (doc = doc.getElementsByTagName("script")[0]) && doc.parentNode && doc.parentNode.insertBefore(script, doc)
         },
-        ic = function(a, b) {
+        // ic => seed
+        seed = function(a, b) {
             if (!(1E-4 > Math.random())) {
                 var c = Math.random();
                 if (c < b) {
@@ -930,8 +936,11 @@
             return null
         },
         G = function(a, b, c) {
-            for (var d in a) Object.prototype.hasOwnProperty.call(a,
-                d) && b.call(c, a[d], d, a)
+            for (var d in a) {
+                if (Object.prototype.hasOwnProperty.call(a, d)) {
+                    b.call(c, a[d], d, a)
+                }
+            }
         },
         jc = function(a) {
             var b = 0;
@@ -960,19 +969,23 @@
             for (var c = 305419896, d = 0; d < b; d++) c ^= (c << 5) + (c >> 2) + a.charCodeAt(d) & 4294967295;
             return 0 < c ? c : 4294967296 + c
         },
-        mc = function(a) {
+        // mc -> isHTTPS
+        isHTTPS = function(a) {
             try {
-                for (var b = null; b != a; b = a, a = a.parent) switch (a.location.protocol) {
-                    case "https:":
-                        return !0;
-                    case "http:":
-                    case "file:":
-                        return !1
+                for (var b = null; b != a; b = a, a = a.parent) {
+                    switch (a.location.protocol) {
+                        case "https:":
+                            return !0;
+                        case "http:":
+                        case "file:":
+                            return !1
+                    }
                 }
             } catch (c) {}
             return !0
         },
-        nc = function(a) {
+        // nc -> isDebug
+        isDebug = function(a) {
             if (!a) return "";
             var b = /.*[&#?]google_debug(=[^&]*)?(&.*)?$/;
             try {
@@ -981,16 +994,25 @@
             } catch (d) {}
             return ""
         };
-    var Jc = function(a, b, c, d, e, f) {
-            var g = "";
-            a && (g += a + ":");
-            c && (g += "//", b && (g += b + "@"), g += c, d && (g += ":" + d));
-            e && (g += e);
-            f && (g += "?" + f);
+        // Jc -> createURL
+    var createURL = function(protocal, name, domain, port, path, query) {
+            var url = "";
+            protocal && (url += protocal + ":");
+            if (domain) {
+                url += "//";
+                name && (url += name + "@");
+                url += domain;
+                port && (url += ":" + port)
+            }
+            path && (url += path);
+            query && (url += "?" + query);
             return g
         },
+        // Kc => URLReg
         Kc = /^(?:([^:/?#.]+):)?(?:\/\/(?:([^/?#]*)@)?([^/#?]*?)(?::([0-9]+))?(?=[/#?]|$))?([^?#]+)?(?:\?([^#]*))?(?:#([\s\S]*))?$/,
-        Lc = function(a) {
+
+        // Lc => decodeURI
+        decodeURI = function(a) {
             return a ? decodeURI(a) : a
         },
         Mc = /#|$/,
@@ -1014,6 +1036,8 @@
             d += b.length + 1;
             return decodeURIComponent(a.substr(d, e - d).replace(/\+/g, " "))
         };
+
+    // 某种转换方法
     var Oc = function(a) {
             if (a = /[-\w]+\.[-\w]+$/.exec(a)) {
                 a = a[0].toLowerCase();
@@ -1091,8 +1115,7 @@
             }
             return -1
         },
-        Pc =
-        function(a) {
+        Pc = function(a) {
             if (!a.length) return 0;
             for (var b = [], c = 0; 33 >= c; c++) b[c] = 0;
             for (c = a.length - 1; 0 <= c; c--) {
@@ -1101,6 +1124,7 @@
             }
             return parseInt(b.join(""), 2)
         };
+
     var Qc = function(a, b) {
             this.j = a;
             this.l = b
@@ -1109,7 +1133,7 @@
             this.url = a;
             this.Ga = b;
             this.Na = !!c;
-            this.depth = v(void 0) ? void 0 : null
+            this.depth = isNumber(void 0) ? void 0 : null
         },
         Tc = function(a) {
             a = (this.l = a || p) || p;
@@ -1118,8 +1142,8 @@
             this.j = Sc(this.l)
         },
         Uc = function(a, b) {
-            for (var c = 0, d = (a = a.j[Math.max(a.j.length - 1, 0)].url || null) && Lc(a.match(Kc)[3] || null), e = Math.min(b.length, 26), f = 0; f < e; f++)
-                if (a = null != b[f] && Lc(b[f].match(Kc)[3] || null) || "", c *= 4, a)
+            for (var c = 0, d = (a = a.j[Math.max(a.j.length - 1, 0)].url || null) && decodeURI(a.match(Kc)[3] || null), e = Math.min(b.length, 26), f = 0; f < e; f++)
+                if (a = null != b[f] && decodeURI(b[f].match(Kc)[3] || null) || "", c *= 4, a)
                     if (d && a == d) c += 3;
                     else {
                         var g;
@@ -1171,10 +1195,10 @@
             return a
         }(),
         Vc = function(a, b, c) {
-            a.addEventListener ? a.addEventListener(b, c, tn ? void 0 : fa(void 0) ? void 0 : !1) : a.attachEvent && a.attachEvent("on" + b, c)
+            a.addEventListener ? a.addEventListener(b, c, tn ? void 0 : isBoolean(void 0) ? void 0 : !1) : a.attachEvent && a.attachEvent("on" + b, c)
         },
         Wc = function(a, b, c) {
-            a.removeEventListener ? a.removeEventListener(b, c, tn ? void 0 : fa(void 0) ? void 0 : !1) : a.detachEvent && a.detachEvent("on" + b, c)
+            a.removeEventListener ? a.removeEventListener(b, c, tn ? void 0 : isBoolean(void 0) ? void 0 : !1) : a.detachEvent && a.detachEvent("on" + b, c)
         };
     var Xc = function(a, b, c, d, e) {
             this.v = c || 4E3;
@@ -1276,12 +1300,14 @@
                 g && dd(p, g)
             } catch (k) {}
         },
+        // dd -> imageRequests
         dd = function(a, b) {
             a.google_image_requests || (a.google_image_requests = []);
             var c = a.document.createElement("img");
             c.src = b;
             a.google_image_requests.push(c)
         };
+
     var fd = function(a, b, c) {
             this.m = a;
             this.u = b;
@@ -1446,10 +1472,11 @@
             });
             return b
         };
-    var Xd = {
+    var config = {
         1: "pagead2.googlesyndication.com",
         2: "pubads.g.doubleclick.net",
         3: "securepubads.g.doubleclick.net",
+        6: '{ isHTTPS }',
         7: 0,
         10: 0,
         13: 1500,
@@ -1465,9 +1492,10 @@
         34: 0,
         36: !1,
         37: 0,
-        38: .001,
+        38: .001, // isDebug
         46: !1,
         47: 0,
+        49: '{ NOW }',
         53: "",
         54: 0,
         57: 0,
@@ -1509,10 +1537,11 @@
         96: 0,
         97: 0
     };
-    Xd[6] = mc(window);
-    Xd[49] = (new Date).getTime();
+
+    config[6] = isHTTPS(window);
+    config[49] = (new Date).getTime();
     var J = function() {
-        this.j = Qd(Xd)
+        this.j = copy(config)
     };
     J.prototype.get = function(a) {
         return this.j[a]
@@ -1522,7 +1551,7 @@
     };
     ca(J);
     var Yd = J.getInstance().j,
-        Fe = ma(),
+        Fe = getGoogleTagObj(),
         Zd = Fe._vars_,
         Ge;
     for (Ge in Zd) Yd[Ge] = Zd[Ge];
@@ -1603,7 +1632,7 @@
         },
         Ne = function(a) {
             var b = document;
-            return u(a) ? b.getElementById(a) : a
+            return isString(a) ? b.getElementById(a) : a
         },
         Pe = function(a, b) {
             Ld(b, function(b, d) {
@@ -1641,7 +1670,7 @@
         },
         Ue = function(a, b, c) {
             function d(c) {
-                c && b.appendChild(u(c) ?
+                c && b.appendChild(isString(c) ?
                     a.createTextNode(c) : c)
             }
             for (var e = 2; e < c.length; e++) {
@@ -1686,7 +1715,7 @@
             f = f.join("")
         }
         f = d.createElement(f);
-        g && (u(g) ? f.className = g : t(g) ? f.className = g.join(" ") : Pe(f, g));
+        g && (isString(g) ? f.className = g : isArray(g) ? f.className = g.join(" ") : Pe(f, g));
         2 < e.length && Ue(d, f, e);
         return f
     };
@@ -2158,7 +2187,7 @@
                             }
                         } catch (m) {}
                         k = ""
-                    }(e = (k = (k = k.match(new RegExp("\\b(" + e.join("|") + ")\\b"))) && k[0] || null) ? k : ic(e, g)) && Td(c, e, f)
+                    }(e = (k = (k = k.match(new RegExp("\\b(" + e.join("|") + ")\\b"))) && k[0] || null) ? k : seed(e, g)) && Td(c, e, f)
                 }
                 a.u = b;
                 d && b && (Ud(a.j, a.l) || .5 < b && 1 >= b) && !cg && !O(a, ig.K) && (d = jc(a.m), cg = O(a, ig.G) || Math.random() * b * d < J.getInstance().get(37))
@@ -2434,7 +2463,7 @@
     O(pp, bp.Gc) && (cg = !0);
     var vo = (new Date).getTime() + "_" + Math.random(),
         Ug = function(a) {
-            return v(a) && isFinite(a) && 0 == a % 1 && 0 <= a
+            return isNumber(a) && isFinite(a) && 0 == a % 1 && 0 <= a
         },
         Wg = function() {
             return Vg().replace(/[^a-zA-Z0-9]/g, function(a) {
@@ -2456,7 +2485,7 @@
             zd(b);
             return b
         };
-    B("getVersion", function() {
+    setProp2GoogleTagObj("getVersion", function() {
         return "107"
     });
     var P = function(a, b, c) {
@@ -2513,7 +2542,7 @@
                 return a.label + "." + Math.round(a.value)
             });
             if (a.length) {
-                var b = Qd(this.A);
+                var b = copy(this.A);
                 b[this.D] = a.join(",");
                 ed(this.B, this.C, b, !0, 1);
                 this.j++
@@ -2547,10 +2576,11 @@
             return a
         },
         R = function(a, b, c) {
-            ih(a, b);
+            sendGPTException(a, b);
             if (!c) throw b;
         },
-        ih = function(a, b) {
+        // ih => sendGPTException
+        sendGPTException = function(a, b) {
             if (!b.qb) try {
                 b.qb = !0;
                 var c = hh(a, b),
@@ -2564,46 +2594,56 @@
                 bh(d, xo)
             } catch (e) {}
         },
-        yo = function(a, b, c) {
+        // 包装函数，记录执行时间
+        wrapFnForPerformance = function(id, fn, c) {
             return function() {
                 var d, e = !1,
-                    f = c ||
-                    R;
+                    f = c || R;
                 try {
                     var g = wo.getInstance(),
-                        k = gg();
-                    d = b.apply(this, arguments);
+                        start = getNow();
+                    d = fn.apply(this, arguments);
                     var e = !0,
-                        l = gg();
-                    Bf(g, a.toString(), l - g.l - (k - g.l));
+                        end = getNow();
+                    Bf(g, id.toString(), end - g.l - (start - g.l));
                     fo(g)
                 } catch (n) {
-                    e ? ih(110, n) : d = f.call(this, a, n)
+                    e ? sendGPTException(110, n) : d = f.call(this, a, n)
                 }
                 return d
             }
         };
-    var jh = function() {
+
+    // 构造一个支持push的对象，这个对象的push是真正的执行入口
+    var GoogleTagCommands = function() {
         this.l = this.j = 0
     };
-    jh.prototype.push = function(a) {
-        for (var b = ua(), c = 0; c < arguments.length; ++c) try {
-            ga(arguments[c]) && (arguments[c](), this.j++)
-        } catch (d) {
-            this.l++, window.console && window.console.error && window.console.error("Exception in queued GPT command", d), b.error(Ua(String(d.message)))
+    GoogleTagCommands.prototype.push = function(a) {
+        for (var b = getEventLog(), c = 0; c < arguments.length; ++c) {
+            try {
+                if (isFunction(arguments[c])) {
+                    arguments[c]();
+                    this.j++;
+                }
+            } catch (d) {
+                this.l++, window.console && window.console.error && window.console.error("Exception in queued GPT command", d), b.error(Ua(String(d.message)))
+            }
         }
+        // 记录处理到哪个
         b.info(Va(String(this.j), String(this.l)));
         return this.j
     };
-    jh.prototype.push = yo(76, jh.prototype.push);
-    var kh = function() {
-            var a = ma().cmd;
-            if (!a || t(a)) {
-                var b = ma().cmd = new jh;
-                a && 0 < a.length && b.push.apply(b, a)
-            }
-        },
-        kh = yo(77, kh);
+    GoogleTagCommands.prototype.push = wrapFnForPerformance(76, GoogleTagCommands.prototype.push);
+    var bootstrap = function() {
+        var prepareCmds = getGoogleTagObj().cmd;
+        if (!prepareCmds || isArray(prepareCmds)) {
+            var cmds = getGoogleTagObj().cmd = new GoogleTagCommands;
+            prepareCmds && 0 < prepareCmds.length && cmds.push.apply(cmds, prepareCmds)
+        }
+    },
+    bootstrap = wrapFnForPerformance(77, bootstrap);
+
+    //===== 性能监测相关代码 ===========
     (function() {
         function a(a) {
             this.t = {};
@@ -2705,6 +2745,8 @@
             return nh(a, b, c)
         }
     };
+    //===== 性能监测相关代码 end ===========
+    //
     var oh = function() {
         this.l = this.l;
         this.m = this.m
@@ -2714,6 +2756,10 @@
         if (this.m)
             for (; this.m.length;) this.m.shift()()
     };
+
+
+     // ======safeframe相关 start ======
+
     var xh = function(a, b, c, d, e) {
         oh.call(this);
         this.w = a;
@@ -2734,7 +2780,7 @@
             try {
                 b = qh(a.data)
             } catch (c) {}
-            if (y(b) && (a = b.i, b.c === this.w && a != this.v && (2 !== this.status && (this.status = 2, yh(this), this.j && (this.j(), this.j = null)), a = b.s, b = b.p, u(a) && (u(b) || y(b)) && this.B.hasOwnProperty(a)))) this.B[a](b)
+            if (y(b) && (a = b.i, b.c === this.w && a != this.v && (2 !== this.status && (this.status = 2, yh(this), this.j && (this.j(), this.j = null)), a = b.s, b = b.p, isString(a) && (isString(b) || y(b)) && this.B.hasOwnProperty(a)))) this.B[a](b)
         }
     };
     var yh = function(a) {
@@ -3105,7 +3151,7 @@
             };
             e = th(e);
             d += e;
-            a.O && b.size instanceof me && (e = b.kb, f = b.size, g = Me(a.v), Wh || (hc(g.j, "//pagead2.googlesyndication.com/pagead/expansion_embed.js?source=safeframe"), Wh = !0), g = Se(g.j), g.google_eas_queue = g.google_eas_queue || [], g.google_eas_queue.push({
+            a.O && b.size instanceof me && (e = b.kb, f = b.size, g = Me(a.v), Wh || (appendScript(g.j, "//pagead2.googlesyndication.com/pagead/expansion_embed.js?source=safeframe"), Wh = !0), g = Se(g.j), g.google_eas_queue = g.google_eas_queue || [], g.google_eas_queue.push({
                 a: e,
                 b: g.location.protocol + "//tpc.googlesyndication.com",
                 c: f.width,
@@ -3171,7 +3217,7 @@
         },
         Ao = function(a, b) {
             var c = jf(b);
-            a.O && (b = nc(b.location.href), c += "#" + [0 < b.length ? "google_debug" + (b ? "=" + b : "") + "&" : "", "xpc=", "sf-gdn-exp-" + a.m, "&p=", encodeURIComponent(p.document.location.protocol), "//", encodeURIComponent(p.document.location.host)].join(""));
+            a.O && (b = isDebug(b.location.href), c += "#" + [0 < b.length ? "google_debug" + (b ? "=" + b : "") + "&" : "", "xpc=", "sf-gdn-exp-" + a.m, "&p=", encodeURIComponent(p.document.location.protocol), "//", encodeURIComponent(p.document.location.host)].join(""));
             return c
         };
     h = Zh.prototype;
@@ -3183,7 +3229,7 @@
             if (0 != this.status) throw Error("Container already initialized");
             if (!u(a)) throw Error("Could not parse serialized message");
             var b, c = qh(a);
-            if (!(y(c) && v(c.uid) && u(c.version))) throw Error("Cannot parse JSON message");
+            if (!(y(c) && isNumber(c.uid) && isString(c.version))) throw Error("Cannot parse JSON message");
             b = new Nh(c.uid, c.version);
             if (this.m != b.j || "1-0-5" != b.version) throw Error("Wrong source container");
             this.status = 1
@@ -3196,7 +3242,7 @@
             if (1 != this.status) throw Error("Container not initialized");
             if (!u(a)) throw Error("Could not parse serialized message");
             var b = qh(a);
-            if (!(y(b) && v(b.uid) && v(b.initialWidth) && v(b.initialHeight))) throw Error("Cannot parse JSON message");
+            if (!(y(b) && isNumber(b.uid) && isNumber(b.initialWidth) && isNumber(b.initialHeight))) throw Error("Cannot parse JSON message");
             if (this.m != (new Oh(b.uid, b.initialWidth, b.initialHeight)).j) throw Error("Wrong source container");
             this.status = 2
         } catch (c) {
@@ -3207,7 +3253,7 @@
         try {
             if (!u(a)) throw Error("Could not parse serialized message");
             var b, c = qh(a);
-            if (!(y(c) && v(c.uid) && u(c.description))) throw Error("Cannot parse JSON message");
+            if (!(y(c) && isNumber(c.uid) && isString(c.description))) throw Error("Cannot parse JSON message");
             b = new Ph(c.uid, c.description);
             if (this.m != b.j) throw Error("Wrong source container");
             this.A.info("Ext reported an error. Description: " + b.l)
@@ -3221,7 +3267,7 @@
             if (0 != this.H) throw Error("Container is not collapsed");
             if (!u(a)) throw Error("Could not parse serialized message");
             var b, c = qh(a);
-            if (!(y(c) && v(c.uid) && v(c.expand_t) && v(c.expand_r) && v(c.expand_b) && v(c.expand_l) && fa(c.push))) throw Error("Cannot parse JSON message");
+            if (!(y(c) && isNumber(c.uid) && isNumber(c.expand_t) && isNumber(c.expand_r) && isNumber(c.expand_b) && isNumber(c.expand_l) && isBoolean(c.push))) throw Error("Cannot parse JSON message");
             b = new Qh(c.uid, new We(c.expand_t, c.expand_r, c.expand_b, c.expand_l), c.push);
             if (this.m != b.j) throw Error("Wrong source container");
             if (!(0 <= b.l.top && 0 <= b.l.left &&
@@ -3299,7 +3345,7 @@
         try {
             if (!u(a)) throw Error("Could not parse serialized message");
             var b, c = qh(a);
-            if (!(y(c) && v(c.uid) && v(c.width) && v(c.height))) throw Error("Cannot parse JSON message");
+            if (!(y(c) && isNumber(c.uid) && isNumber(c.width) && isNumber(c.height))) throw Error("Cannot parse JSON message");
             b = new Uh(c.uid, c.width, c.height);
             if (this.m != b.j) throw Error("Wrong source container");
             var d = String(b.height);
@@ -3366,17 +3412,17 @@
         this.lineItemId = e
     };
     var di = function(a) {
-            var b = ua(),
+            var b = getEventLog(),
                 c = {};
             if (!a || !y(a)) return null;
             var d = !1;
             G(a, function(e, f) {
                 switch (f) {
                     case "allowOverlayExpansion":
-                        fa(e) ? c.allowOverlayExpansion = a.allowOverlayExpansion : (b.error(Zb("allowOverlayExpansion", a.allowOverlayExpansion), null, this), d = !0);
+                        isBoolean(e) ? c.allowOverlayExpansion = a.allowOverlayExpansion : (b.error(Zb("allowOverlayExpansion", a.allowOverlayExpansion), null, this), d = !0);
                         break;
                     case "allowPushExpansion":
-                        fa(e) ? c.allowPushExpansion = a.allowPushExpansion : (b.error(Zb("allowPushExpansion", a.allowPushExpansion), null, this), d = !0);
+                        isBoolean(e) ? c.allowPushExpansion = a.allowPushExpansion : (b.error(Zb("allowPushExpansion", a.allowPushExpansion), null, this), d = !0);
                         break;
                     case "sandbox":
                         !0 === e ? c.sandbox = a.sandbox : (b.error(Zb("sandbox", a.sandbox), null, this),
@@ -3394,6 +3440,13 @@
             });
             return b
         };
+
+    // ======safeframe相关 end ======
+    //
+    //
+    //
+    //
+    //
     var fi = {
             ac: "slotRenderEnded",
             Qb: "impressionViewable",
@@ -3413,7 +3466,7 @@
             this.slotContentChanged = !0
         },
         ii = function(a) {
-            var b = hi().getName();
+            var b = pubads().getName();
             this.slot = a;
             this.serviceName = b
         },
@@ -3431,7 +3484,7 @@
         this.fa = {};
         this.l = !1;
         this.B = {};
-        this.log = ua();
+        this.log = getEventLog();
         this.log.info(Xa(this.getName()), this)
     };
     h = li.prototype;
@@ -3452,7 +3505,7 @@
         else try {
             this.va(), this.l = !0
         } catch (a) {
-            ih(87, a), this.log.error(ab(String(a)), this)
+            sendGPTException(87, a), this.log.error(ab(String(a)), this)
         }
     };
     h.Ea = function(a) {
@@ -3468,7 +3521,7 @@
                 return this
             }
             if (!Nd(fi, a)) return this.log.$a(Sb(a), this), this;
-            t(this.B[a]) || (this.B[a] = []);
+            isArray(this.B[a]) || (this.B[a] = []);
             this.B[a].push(b);
             var d = new P("gpt_callback_usage");
             Q(d, "type", a);
@@ -3481,12 +3534,12 @@
     };
     var mi = function(a, b, c) {
         b = a.B[b];
-        t(b) && H(b, function(a) {
+        isArray(b) && H(b, function(a) {
             try {
                 a(c)
             } catch (g) {
-                a = g && u(g.name) ? g.name : null;
-                var b = g && u(g.message) ? g.message : null,
+                a = g && isString(g.name) ? g.name : null;
+                var b = g && isString(g.message) ? g.message : null,
                     d = "";
                 a && b ? d = a + ": " + b : a ? d = a : b && (d = b);
                 this.log.$a(Rb(d), this)
@@ -3552,7 +3605,7 @@
             if (!b.j) return b;
             ui(b);
             vi(b);
-            ma().fifWin && "complete" == document.readyState ? a.performance && a.performance.timing && wi(b, a.performance.timing.loadEventStart) : na(a, function() {
+            getGoogleTagObj().fifWin && "complete" == document.readyState ? a.performance && a.performance.timing && wi(b, a.performance.timing.loadEventStart) : na(a, function() {
                 wi(b)
             });
             oa(a, function() {
@@ -3744,7 +3797,7 @@
                             e.performance.getEntries(),
                             k = g.length;
                         c = 0;
-                        if (k && v(g[0].transferSize))
+                        if (k && isNumber(g[0].transferSize))
                             for (e = 0; e < k; e++) c += g[e].transferSize;
                         f = {
                             Lb: k,
@@ -3757,8 +3810,8 @@
         },
         Ri = function(a, b, c) {
             if (a.j) {
-                var d = ma().fifWin || window;
-                d.performance && d.performance.getEntriesByName && (b = d.performance.getEntriesByName(b)[0]) && (Ci(a, "rt_st", c, b.startTime), Ci(a, "rt_fs", c, b.fetchStart), 0 < b.responseStart && (Ci(a, "rt_dns", c, b.domainLookupEnd - b.domainLookupStart), Ci(a, "rt_tcp", c, b.connectEnd - b.connectStart),
+                var win = getGoogleTagObj().fifWin || window;
+                win.performance && win.performance.getEntriesByName && (b = win.performance.getEntriesByName(b)[0]) && (Ci(a, "rt_st", c, b.startTime), Ci(a, "rt_fs", c, b.fetchStart), 0 < b.responseStart && (Ci(a, "rt_dns", c, b.domainLookupEnd - b.domainLookupStart), Ci(a, "rt_tcp", c, b.connectEnd - b.connectStart),
                     b.secureConnectionStart && Ci(a, "rt_ssl", c, b.connectEnd - b.secureConnectionStart), Ci(a, "rt_rtt", c, b.responseStart - b.fetchStart), Ci(a, "rt_tft", c, b.responseEnd - b.responseStart)), Ci(a, "rt_duration", c, b.duration))
             }
         },
@@ -3777,7 +3830,7 @@
     var Si = function() {
             this.j = {};
             this.m = !1;
-            this.l = ua();
+            this.l = getEventLog();
             this.u = this.l.info(Ea());
             na(window, z(Si.prototype.o, this))
         },
@@ -3801,10 +3854,10 @@
         }
     };
     var Ui = function() {
-        var a = ma();
+        var a = getGoogleTagObj();
         return a.service_manager_instance || (a.service_manager_instance = new Si)
     };
-    B("enableServices", function() {
+    setProp2GoogleTagObj("enableServices", function() {
         try {
             Vi()
         } catch (a) {
@@ -3812,16 +3865,16 @@
         }
     });
     var Wi = function(a) {
-            var b = t(a) && 2 == a.length && Ug(a[0]) && Ug(a[1]);
-            a = u(a) && "fluid" == a;
+            var b = isArray(a) && 2 == a.length && Ug(a[0]) && Ug(a[1]);
+            a = isString(a) && "fluid" == a;
             return b || a
         },
         Yi = function(a) {
-            return t(a) ? new Xi(a[0], a[1]) : a
+            return isArray(a) ? new Xi(a[0], a[1]) : a
         },
         Zi = function(a) {
-            var b = t(a) && 1 < a.length && v(a[0]) && v(a[1]);
-            a = u(a) && "fluid" == a;
+            var b = isArray(a) && 1 < a.length && isNumber(a[0]) && isNumber(a[1]);
+            a = isString(a) && "fluid" == a;
             return b || a
         };
     var Xi = function(a, b) {
@@ -3870,28 +3923,27 @@
         };
     var ej = function(a, b, c) {
         this.j = a;
-        this.ma = v(b) ? b : 0;
+        this.ma = isNumber(b) ? b : 0;
         this.l = this.j + "_" + this.ma;
         this.m = c || "gpt_unit_" + this.l
     };
-    h = ej.prototype;
-    h.getId = function() {
+    ej.prototype.getId = function() {
         return this.l
     };
-    h.getAdUnitPath = function() {
+    ej.prototype.getAdUnitPath = function() {
         return this.j
     };
-    h.getName = function() {
+    ej.prototype.getName = function() {
         return this.j
     };
-    h.getInstance = function() {
+    ej.prototype.getInstance = function() {
         return this.ma
     };
-    h.toString = ej.prototype.getId;
-    h.getDomId = function() {
+    ej.prototype.toString = ej.prototype.getId;
+    ej.prototype.getDomId = function() {
         return this.m
     };
-    var gj = function(a, b, c, d) {
+    var Slot = function(a, b, c, d) {
         this.C = a;
         this.rb = $i(c);
         this.V = null;
@@ -3899,7 +3951,7 @@
         this.u = [];
         this.D = {};
         this.J = null;
-        this.j = ua();
+        this.j = getEventLog();
         this.j.info(za(this.m.toString()), null, this);
         this.ra = this.w = this.aa = this.A = null;
         this.Z = this.ca = "";
@@ -3931,11 +3983,10 @@
         this.H = this.O = !1;
         this.tb = ++S().X
     };
-    h = gj.prototype;
-    h.getPassbackPageUrl = function() {
+    Slot.prototype.getPassbackPageUrl = function() {
         return this.oa
     };
-    h.set = function(a, b) {
+    Slot.prototype.set = function(a, b) {
         try {
             if (!u(a) || !b) return this.j.$a(F("Slot.set", [a, b]), null, this), this;
             var c = this.getAdUnitPath();
@@ -3946,14 +3997,14 @@
             R(40, d)
         }
     };
-    h.get = function(a) {
+    Slot.prototype.get = function(a) {
         try {
-            return u(a) ? this.D.hasOwnProperty(a) ? this.D[a] : null : (this.j.$a(F("Slot.get", [a]), null, this), null)
+            return isString(a) ? this.D.hasOwnProperty(a) ? this.D[a] : null : (this.j.$a(F("Slot.get", [a]), null, this), null)
         } catch (b) {
             R(41, b)
         }
     };
-    h.getAttributeKeys = function() {
+    Slot.prototype.getAttributeKeys = function() {
         try {
             var a = [];
             G(this.D, function(b, c) {
@@ -3964,7 +4015,7 @@
             R(42, b)
         }
     };
-    h.addService = function(a) {
+    Slot.prototype.addService = function(a) {
         try {
             var b = Ui();
             if (!Nd(b.j, a)) return this.j.$a(Tb(this.m.toString()), null, this), this;
@@ -3977,41 +4028,41 @@
             R(43, c)
         }
     };
-    h.getName = function() {
+    Slot.prototype.getName = function() {
         return this.C
     };
-    h.getAdUnitPath = function() {
+    Slot.prototype.getAdUnitPath = function() {
         try {
             return this.C
         } catch (a) {
             R(54, a)
         }
     };
-    h.getInstance = function() {
+    Slot.prototype.getInstance = function() {
         return this.getSlotId().getInstance()
     };
-    h.getSlotElementId = function() {
+    Slot.prototype.getSlotElementId = function() {
         return this.m.getDomId()
     };
-    h.getSlotId = function() {
+    Slot.prototype.getSlotId = function() {
         return this.m
     };
-    h.getServices = function() {
+    Slot.prototype.getServices = function() {
         return this.u
     };
-    h.getSizes = function(a, b) {
-        return v(a) && v(b) && this.V ? cj(this.V, new me(a, b)) : this.rb
+    Slot.prototype.getSizes = function(a, b) {
+        return isNumber(a) && isNumber(b) && this.V ? cj(this.V, new me(a, b)) : this.rb
     };
-    var M = function(a) {
+    var getUUID = function(a) {
         return a.C + "_" + a.m.getInstance()
     };
-    gj.prototype.defineSizeMapping = function(a) {
+    Slot.prototype.defineSizeMapping = function(a) {
         try {
             if (!t(a)) throw Error("Size mapping has to be an array");
             var b = wa(a, dj);
             this.V = new bj(b)
         } catch (c) {
-            ih(44, c), this.j.$a(Ia(c.message), null, this)
+            sendGPTException(44, c), this.j.$a(Ia(c.message), null, this)
         }
         return this
     };
@@ -4021,23 +4072,22 @@
             b.top == b && (b = Qe(window), c = a.getSizes(b.width, b.height));
             null == c && (c = a.getSizes());
             return wa(c, function(a) {
-                return u(a) ? a : [a.getWidth(), a.getHeight()]
+                return isString(a) ? a : [a.getWidth(), a.getHeight()]
             })
         },
         Wf = function(a) {
             var b = [],
                 c = !1;
             H(ij(a), function(a) {
-                t(a) ? b.push(a.join("x")) : "fluid" == a ? c = !0 : b.push(a)
+                isArray(a) ? b.push(a.join("x")) : "fluid" == a ? c = !0 : b.push(a)
             });
             c && b.unshift("320x50");
             return b.join("|")
         };
-    h = gj.prototype;
-    h.hasWrapperDiv = function() {
+    Slot.prototype.hasWrapperDiv = function() {
         return !!document.getElementById(this.m.getDomId())
     };
-    h.setClickUrl = function(a) {
+    Slot.prototype.setClickUrl = function(a) {
         try {
             if (!u(a)) return this.j.$a(F("Slot.setClickUrl", [a]), null, this), this;
             this.Z = a;
@@ -4046,10 +4096,10 @@
             R(45, b)
         }
     };
-    h.getClickUrl = function() {
+    Slot.prototype.getClickUrl = function() {
         return this.Z
     };
-    h.setForceSafeFrame = function(a) {
+    Slot.prototype.setForceSafeFrame = function(a) {
         try {
             if (!fa(a)) return this.j.$a(F("Slot.setForceSafeFrame", [a]), null, this), this;
             this.L = a;
@@ -4058,38 +4108,38 @@
             R(55, b)
         }
     };
-    h.setCategoryExclusion = function(a) {
+    Slot.prototype.setCategoryExclusion = function(a) {
         try {
-            return u(a) && !qc(Hc(a)) ? (ud(this.N, a), this.j.info(Ja(a), null, this)) : this.j.$a(F("Slot.setCategoryExclusion", [a]), null, this), this
+            return isString(a) && !qc(Hc(a)) ? (ud(this.N, a), this.j.info(Ja(a), null, this)) : this.j.$a(F("Slot.setCategoryExclusion", [a]), null, this), this
         } catch (b) {
             R(46, b)
         }
     };
-    h.clearCategoryExclusions = function() {
+    Slot.prototype.clearCategoryExclusions = function() {
         try {
             return this.j.info(Ka(), null, this), this.N = [], this
         } catch (a) {
             R(47, a)
         }
     };
-    h.getCategoryExclusions = function() {
+    Slot.prototype.getCategoryExclusions = function() {
         try {
             return xd(this.N)
         } catch (a) {
             R(48, a)
         }
     };
-    h.setTargeting = function(a, b) {
+    Slot.prototype.setTargeting = function(a, b) {
         try {
             var c = [];
-            t(b) ? c = b : b && c.push(b.toString());
-            u(a) ? (this.j.info(La(a, c.join(), this.getAdUnitPath()), null, this), this.v[a] = c) : this.j.$a(F("Slot.setTargeting", [a, b]), null, this);
+            isArray(b) ? c = b : b && c.push(b.toString());
+            isString(a) ? (this.j.info(La(a, c.join(), this.getAdUnitPath()), null, this), this.v[a] = c) : this.j.$a(F("Slot.setTargeting", [a, b]), null, this);
             return this
         } catch (d) {
             R(49, d)
         }
     };
-    h.clearTargeting = function(a) {
+    Slot.prototype.clearTargeting = function(a) {
         try {
             if (arguments.length) {
                 if (!u(a) || qc(Hc(a))) return this.j.$a(F("Slot.clearTargeting", [a]), null, this), this;
@@ -4102,17 +4152,17 @@
             R(50, b)
         }
     };
-    h.getTargetingMap = function() {
-        return Qd(this.v)
+    Slot.prototype.getTargetingMap = function() {
+        return copy(this.v)
     };
-    h.getTargeting = function(a) {
+    Slot.prototype.getTargeting = function(a) {
         try {
-            return u(a) ? this.v.hasOwnProperty(a) ? xd(this.v[a]) : [] : (this.j.$a(F("Slot.getTargeting", [a]), null, this), [])
+            return isString(a) ? this.v.hasOwnProperty(a) ? xd(this.v[a]) : [] : (this.j.$a(F("Slot.getTargeting", [a]), null, this), [])
         } catch (b) {
             R(51, b)
         }
     };
-    h.getTargetingKeys = function() {
+    Slot.prototype.getTargetingKeys = function() {
         try {
             var a = [];
             G(this.v, function(b, c) {
@@ -4123,19 +4173,19 @@
             R(52, b)
         }
     };
-    h.wa = function(a) {
+    Slot.prototype.wa = function(a) {
         this.ga = a
     };
-    h.getOutOfPage = function() {
+    Slot.prototype.getOutOfPage = function() {
         return this.ga
     };
-    h.getAudExtId = function() {
+    Slot.prototype.getAudExtId = function() {
         return this.Y
     };
-    h.gtfcd = function() {
+    Slot.prototype.gtfcd = function() {
         return this.W
     };
-    h.setCollapseEmptyDiv = function(a, b) {
+    Slot.prototype.setCollapseEmptyDiv = function(a, b) {
         try {
             if (!fa(a) || b && !fa(b)) return this.j.$a(F("Slot.setCollapseEmptyDiv", od([a, b], r)), null, this), this;
             this.da = (this.ba = a) && !!b;
@@ -4145,10 +4195,10 @@
             R(53, c)
         }
     };
-    h.getCollapseEmptyDiv = function() {
+    Slot.prototype.getCollapseEmptyDiv = function() {
         return this.ba
     };
-    h.getDivStartsCollapsed = function() {
+    Slot.prototype.getDivStartsCollapsed = function() {
         return this.da
     };
     var jj = function(a, b) {
@@ -4158,7 +4208,7 @@
                 c = c && c.getElementById(d);
             if (!c) return a.j.error(Pa(d, a.m.toString()), null, a), !1;
             d = a.J;
-            return u(d) && 0 < d.length ? (a.renderStarted(), c.innerHTML = d, a.renderEnded(b), !0) : !1
+            return isString(d) && 0 < d.length ? (a.renderStarted(), c.innerHTML = d, a.renderEnded(b), !0) : !1
         },
         lj = function(a, b) {
             var c = null,
@@ -4169,32 +4219,31 @@
                 k = null,
                 l = null;
             y(b) && (d = b._empty_, d || (c = [b._width_, b._height_], 0 == b._is_afc_ && b._creative_ids_ && b._adgroup2_ids_ && (g = b._creative_ids_[0], l = b._adgroup2_ids_[0]),
-                b._advertiser_ids_ && (e = b._advertiser_ids_[0]), b._campaign_ids_ && (f = b._campaign_ids_[0]), b._label_ids_ && b._label_ids_[0] && (k = u(b._label_ids_[0]) ? b._label_ids_[0].split("|") : [b._label_ids_[0]])));
+                b._advertiser_ids_ && (e = b._advertiser_ids_[0]), b._campaign_ids_ && (f = b._campaign_ids_[0]), b._label_ids_ && b._label_ids_[0] && (k = isString(b._label_ids_[0]) ? b._label_ids_[0].split("|") : [b._label_ids_[0]])));
             return new gi(a, d, c, e, f, g, k, l, "publisher_ads")
         },
         mj = function(a) {
             return new gi(a, !0, null, null, null, null, null, null, "publisher_ads")
         };
-    h = gj.prototype;
-    h.fetchStarted = function(a) {
+    Slot.prototype.fetchStarted = function(a) {
         this.A || Ki(S(), "count_of_requested_slots");
         this.A = this.j.info(Aa(this.getAdUnitPath()), null, this);
         this.ca = a;
         this.T++
     };
-    h.getContentUrl = function() {
+    Slot.prototype.getContentUrl = function() {
         return this.ca
     };
-    h.fetchEnded = function() {
+    Slot.prototype.fetchEnded = function() {
         this.aa = this.j.info(Ba(this.getAdUnitPath()), null, this, this.A)
     };
-    h.renderStarted = function() {
+    Slot.prototype.renderStarted = function() {
         this.w = this.j.info(Ca(this.getAdUnitPath()), null, this)
     };
-    h.getResponseInformation = function() {
+    Slot.prototype.getResponseInformation = function() {
         return this.I
     };
-    h.renderEnded = function(a) {
+    Slot.prototype.renderEnded = function(a) {
         a.isEmpty ? this.I = null : this.I = new ci(a.advertiserId, a.campaignId, a.creativeId, a.labelIds, a.lineItemId);
         this.ra || Ki(S(), "count_of_rendered_slots");
         this.ra = this.j.info(Da(this.getAdUnitPath()), null, this, this.w);
@@ -4207,8 +4256,8 @@
             }
         })
     };
-    h.loaded = function() {
-        var a = hi(),
+    Slot.prototype.loaded = function() {
+        var a = pubads(),
             b = new ki(this, a.getName());
         mi(a, "slotOnload", b);
         var c = S(),
@@ -4223,7 +4272,7 @@
             }, 1E3)
         }
     };
-    h.impressionViewable = function() {
+    Slot.prototype.impressionViewable = function() {
         nj(this, "impressionViewable", new ii(this))
     };
     var oj = function(a) {
@@ -4233,22 +4282,22 @@
         a.O = !1;
         a.l = null
     };
-    gj.prototype.La = function(a, b) {
+    Slot.prototype.La = function(a, b) {
         a && !this.P && (this.impressionViewable(), this.P = !0);
         a = this.B;
         this.B = Math.floor(b);
         a !== this.B && this.sb()
     };
-    gj.prototype.visibilityChanged = function(a) {
-        a = new ji(this, hi().getName(), a);
+    Slot.prototype.visibilityChanged = function(a) {
+        a = new ji(this, pubads().getName(), a);
         nj(this, "slotVisibilityChanged", a)
     };
-    gj.prototype.setFirstLook = function(a) {
+    Slot.prototype.setFirstLook = function(a) {
         if (!fa(a)) return this.j.$a(F("Slot.setFirstLook", [a]), null, this), this;
         this.fa = a ? 1 : 2;
         return this
     };
-    gj.prototype.getFirstLook = function() {
+    Slot.prototype.getFirstLook = function() {
         return this.fa
     };
     var pj = function(a) {
@@ -4265,10 +4314,10 @@
         }
         return b.join("&")
     };
-    gj.prototype.ua = function() {
+    Slot.prototype.ua = function() {
         return this.T
     };
-    gj.prototype.getEscapedQemQueryId = function() {
+    Slot.prototype.getEscapedQemQueryId = function() {
         return this.l && this.l._qqid_ || ""
     };
     var qj = function(a) {
@@ -4282,7 +4331,7 @@
                 a.getName() == c.serviceName && mi(a, b, c)
             })
         };
-    gj.prototype.setSafeFrameConfig = function(a) {
+    Slot.prototype.setSafeFrameConfig = function(a) {
         try {
             if (a && y(a)) {
                 var b = di(a);
@@ -4293,10 +4342,10 @@
             R(56, c)
         }
     };
-    var T = function(a) {
-        return "google_ads_iframe_" + M(a)
+    var getIframeUUID = function(a) {
+        return "google_ads_iframe_" + getUUID(a)
     };
-    gj.prototype.getCsiId = function() {
+    Slot.prototype.getCsiId = function() {
         return this.tb
     };
     var rj = {
@@ -4434,7 +4483,7 @@
         },
         xj = function(a) {
             var b = new uj(a.l);
-            b.j = Qd(a.j);
+            b.j = copy(a.j);
             delete b.j.google_page_url;
             return b
         },
@@ -4465,7 +4514,7 @@
                     var k = "";
                     null != g[d] && (k = encodeURIComponent(g[d]));
                     for (var l = [], q = -1, w = -1, x = 0; x < a.length; ++x) {
-                        var U = M(a[x]);
+                        var U = getUUID(a[x]);
                         ++q;
                         null == c[U] ? l.push("") : (U = c[U].j, null != U[d] ? (l.push(encodeURIComponent(encodeURIComponent(U[d]))), w = q) : l.push(""))
                     }
@@ -4520,7 +4569,7 @@
             this.H = {}
         },
         Cj = function(a, b) {
-            var c = M(b);
+            var c = getUUID(b);
             return a.j[c] ? a.j[c] : a.j[c] = b
         },
         Ej = function(a) {
@@ -4531,7 +4580,7 @@
         Fj = function(a, b) {
             for (var c = 0; c < b.length; c++) {
                 var d = b[c];
-                M(d) in a.j && oj(d)
+                getUUID(d) in a.j && oj(d)
             }
         },
         Gj = function(a) {
@@ -4632,7 +4681,7 @@
         Oj = /rv:11|Trident\/[78]/,
         Qj = function() {
             var a = Pj;
-            return p.google_osd_loaded ? !1 : (hc(p.document, a), p.google_osd_loaded = !0)
+            return p.google_osd_loaded ? !1 : (appendScript(p.document, a), p.google_osd_loaded = !0)
         },
         Sj = function(a, b) {
             Rj() ? Vc(a, "readystatechange", function(c) {
@@ -4641,7 +4690,7 @@
         },
         Tj = function() {
             var a = (Df() || p).google_osd_amcb;
-            return ga(a) ? a : null
+            return isFunction(a) ? a : null
         },
         Rj = function() {
             var a = p.navigator;
@@ -4660,7 +4709,7 @@
             if (!window.__google_ad_urls_id) {
                 var c = window.google_enable_ose,
                     d;
-                !0 === c ? d = 2 : !1 !== c && (d = ic([0], a), null == d && ((d = ic([2], b)) || (d = 3)));
+                !0 === c ? d = 2 : !1 !== c && (d = seed([0], a), null == d && ((d = seed([2], b)) || (d = 3)));
                 if (!d) return 0;
                 window.__google_ad_urls_id = d
             }
@@ -4851,7 +4900,7 @@
     var jk = function(a, b) {
         var c = a.createElement("link");
         c.rel = "prefetch";
-        b instanceof ke ? b instanceof ke && b.constructor === ke && b.Xa === je ? b = "" : (da(b), b = "type_error:TrustedResourceUrl") : b instanceof ge ? b instanceof ge && b.constructor === ge && b.Wa === fe ? b = b.Aa : (da(b), b = "type_error:SafeUrl") : (b instanceof ge || (b = b.Ma ? b.za() : String(b), he.test(b) || (b = "about:invalid#zClosurez"), b = ie(b)), b = b.za());
+        b instanceof ke ? b instanceof ke && b.constructor === ke && b.Xa === je ? b = "" : (type(b), b = "type_error:TrustedResourceUrl") : b instanceof ge ? b instanceof ge && b.constructor === ge && b.Wa === fe ? b = b.Aa : (type(b), b = "type_error:SafeUrl") : (b instanceof ge || (b = b.Ma ? b.za() : String(b), he.test(b) || (b = "about:invalid#zClosurez"), b = ie(b)), b = b.za());
         c.href = b;
         (a = a.getElementsByTagName("head")[0]) && a.appendChild(c)
     };
@@ -4862,7 +4911,7 @@
             if (a.l && (!a.j || O(Og, b)))
                 if (a.l = !1, b = document, a = jf($n(b)), !(we || xe || ve) && (tf || re || qe && Ee(11))) jk(b, a);
                 else if (!O(Kg, rg.G)) {
-                var c = ma().fifWin,
+                var c = getGoogleTagObj().fifWin,
                     c = c && c.document || b;
                 b = c.createElement("iframe");
                 b.src = a;
@@ -4877,6 +4926,8 @@
             var a = J.getInstance().get(57);
             if (Math.random() < a) {
                 var a = document,
+                    // http://pubads.g.doubleclick.net/static/glade.js x
+                    // https://securepubads.g.doubleclick.net/static/glade.js
                     b = Sf(!0) + "/static/glade.js";
                 jk(a, b)
             }
@@ -4980,7 +5031,7 @@
             1 < a.length && (a = [a[0]])
         }
         this.A();
-        this.B(a, b);
+        this.setProp2GoogleTagObj(a, b);
         return this.o
     };
     vk.prototype.B = function(a, b) {
@@ -4988,7 +5039,7 @@
         try {
             var c, d, e;
             "prerender" == $f(document) ? (d = "108809008", e = J.getInstance().get(17)) : (d = "108809007", e = J.getInstance().get(16));
-            c = ic([d], e);
+            c = seed([d], e);
             W(this, "eid", (c ? wd(this.l.m, c) : this.l.m).join())
         } catch (w) {}
         this.m && 0 !== this.m.j && W(this, "co", this.m.j);
@@ -5052,7 +5103,7 @@
         K.navigator && K.navigator.mimeTypes && (c.u_nmime = K.navigator.mimeTypes.length);
         Ak(this, c);
         n = p.devicePixelRatio;
-        (n = v(n) ? +n.toFixed(3) : null) && X(this, "u_sd", n);
+        (n = isNumber(n) ? +n.toFixed(3) : null) && X(this, "u_sd", n);
         var m;
         try {
             m = If()
@@ -5082,7 +5133,7 @@
             0 < f && W(this, "mdo", f)
         }
         var q;
-        null != a ? (q = n, Lf(m) || (e = "", c && (c = Lc(c.match(Kc)[3] ||
+        null != a ? (q = n, Lf(m) || (e = "", c && (c = decodeURI(c.match(Kc)[3] ||
             null)))) : a = n;
         W(this, "url", a);
         null != q && q != a && W(this, "loc", q);
@@ -5111,7 +5162,7 @@
         q.currentScript && q.currentScript.text && W(this, "csl", q.currentScript.text.length);
         if (Math.random() < J.getInstance().get(73) && Lf(b)) {
             q = 0;
-            a = ma();
+            a = getGoogleTagObj();
             q |= !!a._syncTagged_ << 0;
             a = (b || window).navigator.connection;
             q |= (!!a && "cellular" == a.type && .5 > a.downlinkMax) << 1;
@@ -5220,7 +5271,7 @@
                 return zk(a.L, this.j.D)
             }, a).join();
             0 <= c.indexOf("1") && W(a, "fsfs", c);
-            c = wa(b, Function.prototype.call, gj.prototype.ua);
+            c = wa(b, Function.prototype.call, Slot.prototype.ua);
             0 < qd(c, function(a) {
                 return 0 < a
             }) && W(a, "rcs", c.join());
@@ -5620,7 +5671,7 @@
             return d
         };
     il.prototype.then = function(a, b, c) {
-        return ml(this, ga(a) ? a : null, ga(b) ? b : null, c)
+        return ml(this, isFunction(a) ? a : null, isFunction(b) ? b : null, c)
     };
     il.prototype.then = il.prototype.then;
     il.prototype.$goog_Thenable = !0;
@@ -5909,7 +5960,7 @@
             f.id = b;
             f.title = c;
             f.name = b;
-            t(e) ? null != e[0] && null != e[1] && (f.width = String(e[0]), f.height = String(e[1])) : (f.width = "100%", f.height = "0");
+            isArray(e) ? null != e[0] && null != e[1] && (f.width = String(e[0]), f.height = String(e[1])) : (f.width = "100%", f.height = "0");
             f.vspace = "0";
             f.hspace = "0";
             f.allowTransparency = "true";
@@ -5930,7 +5981,7 @@
         },
         Kl = function(a, b, c, d, e, f, g, k, l, n) {
             var m;
-            t(e) ? m = new me(e[0], e[1]) : m = 1;
+            isArray(e) ? m = new me(e[0], e[1]) : m = 1;
             e = O(Rg, xg.G);
             return new Zh({
                 Ca: a,
@@ -5945,7 +5996,7 @@
                 },
                 cb: l,
                 Pa: f,
-                sandbox: r(g.sandbox) ? g.sandbox : !1,
+                EventObjectndbox: r(g.sandbox) ? g.sandbox : !1,
                 permissions: {
                     pa: r(g.allowOverlayExpansion) ? g.allowOverlayExpansion :
                         !k,
@@ -6013,7 +6064,7 @@
                         b;
                     g = Ll();
                     try {
-                        e = "google-ad-content-" + (Math.floor(2147483648 * Math.random()).toString(36) + Math.abs(Math.floor(2147483648 * Math.random()) ^ $d()).toString(36)), window[e] = w, w = 'var adContent = window.parent["' + e + '"];window.parent["' + e + '"] = null;document.write(adContent);', w = 6 == Uf() ? "window.onload = function() {document.write(\\'<sc\\' + \\'ript type=\"text/javascript\">document.domain = \"" + document.domain + '";' + w + "<\\/scr\\' + \\'ipt>\\');document.close(); };" : 'document.domain = "' + document.domain + '";' + w +
+                        e = "google-ad-content-" + (Math.floor(2147483648 * Math.random()).toString(36) + Math.abs(Math.floor(2147483648 * Math.random()) ^ now()).toString(36)), window[e] = w, w = 'var adContent = window.parent["' + e + '"];window.parent["' + e + '"] = null;document.write(adContent);', w = 6 == Uf() ? "window.onload = function() {document.write(\\'<sc\\' + \\'ript type=\"text/javascript\">document.domain = \"" + document.domain + '";' + w + "<\\/scr\\' + \\'ipt>\\');document.close(); };" : 'document.domain = "' + document.domain + '";' + w +
                             "document.close();", a.src = 'javascript:\'<script type="text/javascript">' + w + "\x3c/script>'"
                     } catch (U) {
                         window[e] = null
@@ -6102,7 +6153,7 @@
         a.D = this.ha
     };
     Ol.prototype.ia = function(a) {
-        this.B(a);
+        this.setProp2GoogleTagObj(a);
         return Jo(this, this.j ? "sra" : "single", a).ia(a.j)
     };
     var Sl = function(a, b, c, d, e) {
@@ -6130,18 +6181,18 @@
                     }
                     b && (e && Rl(b), c(b))
                 };
-            e ? (b = b.match(Kc), Al("POST", Jc(b[1], b[2], b[3], b[4], b[5], "nwids=" + encodeURIComponent(d)),
+            e ? (b = b.match(Kc), Al("POST", createURL(b[1], b[2], b[3], b[4], b[5], "nwids=" + encodeURIComponent(d)),
                 b[6], f).then(k, g, a)) : Al("GET", b, null, f).then(k, g, a)
         },
         Rl = function(a) {
-            t(a) ? H(a, Rl) : G(a, function(a) {
+            isArray(a) ? H(a, Rl) : G(a, function(a) {
                 a._cookies_ && delete a._cookies_
             })
         },
         Tl = function(a, b, c, d) {
             H(b, function(a) {
                 var b = Ql(this, [a], 1, c);
-                this.B(b);
+                this.setProp2GoogleTagObj(b);
                 b.u = this.J(!1);
                 b = Jo(this, "single", b).ia([a]);
                 b = Ff(b, d ? 8192 : 4096);
@@ -6162,7 +6213,7 @@
                 Di(e, "ad_fetch_period", f, d.hb);
                 Ri(e, g, "ad." + f)
             }
-            t(b) || (b = [b]);
+            isArray(b) || (b = [b]);
             d = [];
             for (e = 0; e < c.length; ++e) {
                 var f = c[e],
@@ -6294,7 +6345,7 @@
             a.o && b && (O(Tg, Ag.G) || O(hj, ug.G) || O(kj, wg.G) ? a.o = 0 : (a = a.F.j[c], c = "", a && (c = a.getContentUrl()), ek().registerAdBlock(c, 3, "json_html", b, void 0, void 0, z(a.La, a))))
         };
     var Il = "3rd party ad content";
-    B("setAdIframeTitle", function(a) {
+    setProp2GoogleTagObj("setAdIframeTitle", function(a) {
         Il = a
     });
     var em = function(a, b, c, d) {
@@ -6366,7 +6417,7 @@
             e && la(d, z(function(a) {
                 mm(this, a, b)
             }, a));
-            hc(document, c)
+            appendScript(document, c)
         },
         gm = function(a, b, c,
             d, e, f) {
@@ -6409,7 +6460,7 @@
         },
         im = function(a, b, c, d) {
             var e = document,
-                f = T(b) + "__hidden__",
+                f = getIframeUUID(b) + "__hidden__",
                 g = e.getElementById(f);
             if (!g) {
                 a = a.l || a.A ? d.getSlotElementId() : b.getSlotElementId();
@@ -6420,7 +6471,7 @@
             Nl(g, c, !1)
         },
         nm = function(a) {
-            return T(a) + "__container__"
+            return getIframeUUID(a) + "__container__"
         },
         qm = function(a, b) {
             var c =
@@ -6429,7 +6480,7 @@
                 var d = b.getSlotElementId(),
                     e = c.getElementById(d);
                 if (e) {
-                    for (var d = nm(b), f = T(b) + "__hidden__", e = e.childNodes, g = !1, k = 0; k < e.length; ++k)
+                    for (var d = nm(b), f = getIframeUUID(b) + "__hidden__", e = e.childNodes, g = !1, k = 0; k < e.length; ++k)
                         if (1 == e[k].nodeType) {
                             var l = e[k];
                             if (a.l || a.A) {
@@ -6448,7 +6499,7 @@
         om = function(a, b) {
             a = a.getElementById(nm(b));
             return !!a && qd(Ve(a), function(a) {
-                return a.id != T(b)
+                return a.id != getIframeUUID(b)
             })
         };
     em.prototype.ga = function(a, b) {
@@ -6522,12 +6573,12 @@
             c = b.style;
             c.border = "0pt none";
             a.F.o && (c.margin = "auto", c.textAlign = "center");
-            e && (a = t(e), c.width = a ? e[0] + "px" : "100%", c.height = a ? e[1] + "px" : "0%");
+            e && (a = isArray(e), c.width = a ? e[0] + "px" : "100%", c.height = a ? e[1] + "px" : "0%");
             d.appendChild(b);
             return b
         },
         Yn = function(a, b, c, d) {
-            var e = T(b);
+            var e = getIframeUUID(b);
             a = Gl(c, e, Il, !1, d, a);
             Vc(a, "load", function() {
                 b.w && b.loaded()
@@ -6541,7 +6592,7 @@
         }, this);
         this.v = {}
     };
-    em.prototype.N = yo(109, em.prototype.N);
+    em.prototype.N = wrapFnForPerformance(109, em.prototype.N);
     var xm = function(a, b, c, d) {
             var e;
             e = ij(c);
@@ -6562,7 +6613,7 @@
                 e = f
             }
             e && (f = b.getElementById(T(c)), null != f ? a.F.m[M(c)] = f : (f = b.getElementById(c.getSlotElementId()), null != f && (a.Y && d ? (d = e, f = b.getElementById(nm(c)) ||
-                um(a, b, c, f, d), e = T(c), a.v[e] || (g = Od(a.v), a.F.m[M(c)] = f, a.v[e] = {
+                um(a, b, c, f, d), e = getIframeUUID(c), a.v[e] || (g = Od(a.v), a.F.m[M(c)] = f, a.v[e] = {
                     slot: c,
                     vb: f,
                     size: d
@@ -6630,8 +6681,8 @@
         }), G(b, function(b, c) {
             c == a.$ ? d.unshift(b) : d.push(b)
         })), e = a.A || !td(c, a) ? 0 : rd(c, function(b) {
-            return M(a) ==
-                M(b)
+            return getUUID(a) ==
+                getUUID(b)
         });
         else {
             if (this.A) f = sd(c, function(a) {
@@ -6692,12 +6743,12 @@
                 d._use_safe_frame_ ? Cm(a, c, b, g, e, function() {
                     b.loaded()
                 }, {
-                    sandbox: d._use_sandbox_ ||
+                    EventObjectndbox: d._use_sandbox_ ||
                         !1
                 }) : Dm(a, c, b, g, e);
                 b.renderEnded(lj(b, d))
             }
-            d = T(b) + "__hidden__";
+            d = getIframeUUID(b) + "__hidden__";
             Hl(c, d);
             bm(a, b)
         },
@@ -6721,13 +6772,13 @@
             var c = document,
                 d = !!b.o,
                 e = b.l._use_safe_frame_,
-                f = T(b),
+                f = getIframeUUID(b),
                 g = a.v[f],
                 e = !b.H && !e && !g;
             d || !a.ua && e ? (tm(a, b), xm(a, c, b)) : (c = c.getElementById(f), a.ua && e && (d = c.parentNode, d.removeChild(c), d.appendChild(c)), a.o && ek().unloadAdBlock(c, !!b.o))
         },
         Dm = function(a, b, c, d, e) {
-            var f = T(c),
+            var f = getIframeUUID(c),
                 g = b.getElementById(f);
             if (null == g)
                 if (a.Y) {
@@ -6735,11 +6786,11 @@
                         g = Yn(b, c, k, d);
                     delete a.v[f]
                 } else return;
-            u(d) ? cm(a) : (g.width = String(d[0]), g.height = String(d[1]), a.Y && (k = b.getElementById(nm(c)), k.style.width = "", k.style.height =
+            isString(d) ? cm(a) : (g.width = String(d[0]), g.height = String(d[1]), a.Y && (k = b.getElementById(nm(c)), k.style.width = "", k.style.height =
                 ""));
             Nl(g, e, !0);
             c.H = !1;
-            dm(a, g, M(c))
+            dm(a, g, getUUID(c))
         },
         Cm = function(a, b, c, d, e, f, g) {
             var k = b.getElementById(nm(c));
@@ -6749,10 +6800,10 @@
                     for (var n; n = k.firstChild;) k.removeChild(n);
                 a.F.o || (k.style.display = "inline-block");
                 g = ei([g, a.F.H, c.M]);
-                d = Kl(k, T(c), Il, e, d, f, g, !!qj(c), Eo(c), l);
+                d = Kl(k, getIframeUUID(c), Il, e, d, f, g, !!qj(c), Eo(c), l);
                 c.o = d;
                 c.H = !1;
-                dm(a, b.getElementById(T(c)), M(c))
+                dm(a, b.getElementById(T(c)), getUUID(c))
             }
         };
     em.prototype.fa = function() {
@@ -6827,14 +6878,14 @@
         }
     };
     Hm.prototype.oa = function(a) {
-        var b = "google_temp_div_" + M(a),
+        var b = "google_temp_div_" + getUUID(a),
             c = '<div id="' + zc(b) + '"></div>';
         document.write(c);
         (b = Ne(b)) && (this.F.m[M(a)] = b)
     };
     Hm.prototype.ba = function(a) {
         var b = this.F;
-        a = M(a);
+        a = getUUID(a);
         var c = b.m[a];
         c && (c && c.parentNode && c.parentNode.removeChild(c), delete b.m[a])
     };
@@ -6874,17 +6925,17 @@
                     var g;
                     "height" == d._fluid_ ? g = "fluid" : g = [d._width_, d._height_];
                     Lm(a, c, b, g, f, e, {
-                        sandbox: d._use_sandbox_ || !1
+                        EventObjectndbox: d._use_sandbox_ || !1
                     });
                     b.renderEnded(lj(b, d))
                 } else b.renderEnded(mj(b));
             else if (d._snippet_ && !d._is_afc_) Mm(a,
                 b, c);
             else if (Vf()) {
-                c = "googletag.impl.pubads.syncAdSlotLoaded(this, '" + M(b) + "'," + b.hb + ");";
+                c = "googletag.impl.pubads.syncAdSlotLoaded(this, '" + getUUID(b) + "'," + b.hb + ");";
                 e = "about:blank";
                 if (g = V(a.m, "google_domain_reset_url"))
-                    if (f = Lc(g.match(Kc)[3] || null), null === f || 0 <= f.indexOf(document.domain)) e = g;
+                    if (f = decodeURI(g.match(Kc)[3] || null), null === f || 0 <= f.indexOf(document.domain)) e = g;
                 if ("height" == d._fluid_) {
                     cm(a);
                     return
@@ -6897,12 +6948,12 @@
         },
         Lm = function(a, b, c, d, e, f, g) {
             Pm(c, b);
-            var k = T(c) +
+            var k = getIframeUUID(c) +
                 "__container__",
                 l = '<div id="' + zc(k) + '"></div>';
             b.write(l);
             k = b.getElementById(k);
-            null != k && (a.F.o ? k.style.margin = "auto" : k.style.display = "inline-block", g = ei([g, a.F.H, c.M]), d = Kl(k, T(c), Il, e, d, f, g, qj(c) || !1, Eo(c)), c.o = d, dm(a, b.getElementById(T(c)), M(c)))
+            null != k && (a.F.o ? k.style.margin = "auto" : k.style.display = "inline-block", g = ei([g, a.F.H, c.M]), d = Kl(k, getIframeUUID(c), Il, e, d, f, g, qj(c) || !1, Eo(c)), c.o = d, dm(a, b.getElementById(T(c)), getUUID(c)))
         },
         Qm = function(a, b) {
             var c = b.l,
@@ -6930,17 +6981,17 @@
             if (null != d) {
                 var e = Rm(a, b, c, d);
                 b.renderEnded(lj(b, d));
-                (c = c.getElementById(e)) && dm(a, c, M(b))
+                (c = c.getElementById(e)) && dm(a, c, getUUID(b))
             }
         },
         Nm = function(a,
             b, c, d, e, f) {
             Pm(b, document);
-            var g = T(b),
+            var g = getIframeUUID(b),
                 k = [],
                 l = 0,
                 n = 0;
-            t(e) ? (l = e[0], n = e[1]) : cm(a);
+            isArray(e) ? (l = e[0], n = e[1]) : cm(a);
             c = Qf(c);
             k.push('<iframe id="', zc(g), '" title="', Il, '" name="', zc(g), '" width="', l, '" height="', n, '" vspace="0" hspace="0" allowtransparency="true" ', "scrolling=", a.capture ? '"auto"' : '"no"', ' marginwidth="0" marginheight="0" frameborder="0" style=', '"border:0px;left:0;position:absolute;top:0;"', ' src="', c, '"');
             null != d && k.push(' onload="', d, '"');
@@ -6954,7 +7005,7 @@
             d.push('<ins style="position:relative;width:' + l + "px;height:" + n + 'px;border:none;display:inline-table;vertical-align:bottom;">' + ('<ins style="position:relative;width:' + l + "px;height:" + n + 'px;border:none;display:block;">' + k.join("") + "</ins>") + "</ins>");
             d.push("</div>");
             document.write(d.join(""));
-            (f = document.getElementById(g)) && dm(a, f, M(b))
+            (f = document.getElementById(g)) && dm(a, f, getUUID(b))
         },
         Om = function(a, b, c) {
             Pm(b, c || document);
@@ -6985,7 +7036,7 @@
                 g = e._height_,
                 k = e._html_,
                 l = d.createElement("iframe"),
-                n = T(b);
+                n = getIframeUUID(b);
             l.id = n;
             l.title =
                 Il;
@@ -7130,7 +7181,7 @@
     };
     h.addAdSenseSlotAttribute = function(a, b, c) {
         var d = Y(Z());
-        a && d.j[M(a)] && (a = M(a), null == d.v[a] && (d.v[a] = new uj(d.N)), vj(d.v[a], b, c))
+        a && d.j[M(a)] && (a = getUUID(a), null == d.v[a] && (d.v[a] = new uj(d.N)), vj(d.v[a], b, c))
     };
     h.enableSingleRequest = function() {
         var a = Wm(Z());
@@ -7180,7 +7231,7 @@
             if (b.j[M(a[c])]) {
                 a[c].getAdUnitPath();
                 var d = b.j,
-                    e = M(a[c]);
+                    e = getUUID(a[c]);
                 e in d && delete d[e]
             }
     };
@@ -7244,26 +7295,26 @@
             c = c.pubads || (c.pubads = {});
             c[a] || (c[a] = b)
         };
-    fn("createDomIframe", yo(96, function(a, b, c, d) {
+    fn("createDomIframe", wrapFnForPerformance(96, function(a, b, c, d) {
         var e;
         e = d ? $m() : Z();
         d = Xm(e);
         if (e = Y(e).j[b]) Um(a, e, c), (a = document.getElementById(T(e))) && dm(d, a, b)
     }));
-    fn("setAdContentsBySlotForSync", yo(98, function(a) {
+    fn("setAdContentsBySlotForSync", wrapFnForPerformance(98, function(a) {
         Km(Xm(Z()), a)
     }));
-    fn("setPassbackAdContents", yo(99, function(a) {
+    fn("setPassbackAdContents", wrapFnForPerformance(99, function(a) {
         Km(Xm($m()), a)
     }));
-    fn("setAdContentsBySlotForAsync", yo(100, function(a, b) {
+    fn("setAdContentsBySlotForAsync", wrapFnForPerformance(100, function(a, b) {
         mm(Xm(Z()), a, b)
     }));
-    fn("syncAdSlotLoaded", yo(102, function(a, b, c) {
+    fn("syncAdSlotLoaded", wrapFnForPerformance(102, function(a, b, c) {
         c = Xm(c ? $m() : Z());
         b && (b = c.F.j[b]) && !b.O && (b.O = !0, Qm(a, b))
     }));
-    fn("setCookieInfo", yo(103, function(a) {
+    fn("setCookieInfo", wrapFnForPerformance(103, function(a) {
         var b;
         Z();
         b = tk(void 0);
@@ -7323,7 +7374,7 @@
     var kn = J.getInstance().get(36);
     var mn = function(a, b, c) {
             var d = ln++;
-            this.j = new gj(a, d, b);
+            this.j = new Slot(a, d, b);
             this.j.hb = !0;
             this.j.addService(c);
             this.l = c
@@ -7347,13 +7398,13 @@
     h.updateTargetingFromMap = function(a) {
         try {
             var b = this.j.getTargetingMap();
-            if (!a || u(a) || "number" == typeof a) return ua().error(F("PassbackSlot.updateTargetingFromMap", [a])), this;
+            if (!a || isString(a) || "number" == typeof a) return getEventLog().error(F("PassbackSlot.updateTargetingFromMap", [a])), this;
             try {
                 return G(a, function(a, b) {
                     this.setTargeting(b, a)
                 }, this), this
             } catch (c) {
-                return this.j.v = Qd(b), ua().error(F("PassbackSlot.updateTargetingFromMap", [a])), this
+                return this.j.v = copy(b), getEventLog().error(F("PassbackSlot.updateTargetingFromMap", [a])), this
             }
         } catch (c) {
             R(85, c)
@@ -7397,7 +7448,7 @@
     };
     h.get = function(a) {
         try {
-            return u(a) && "page_url" == a ? this.j.getPassbackPageUrl() : null
+            return isString(a) && "page_url" == a ? this.j.getPassbackPageUrl() : null
         } catch (b) {
             R(84, b)
         }
@@ -7411,7 +7462,7 @@
                 changeCorrelator: !0
             }
         },
-        pn = function() {
+        PubAdsService = function() {
             li.call(this);
             this.A = !1;
             this.j = null;
@@ -7439,50 +7490,49 @@
             null !== Nc(window.location.href, "google_force_sra") && this.w.push("108809056");
             var a = J.getInstance().get(53);
             a && this.forceExperiment(a);
-            a = ic(["108809055", "108809056", "108809057"], 3 * J.getInstance().get(47));
+            a = seed(["108809055", "108809056", "108809057"], 3 * J.getInstance().get(47));
             qc(Hc(a)) || this.forceExperiment(a);
             (a = J.getInstance().get(75)) && this.forceExperiment(a);
             td(this.w, "108809056") && (this.u = !0)
         };
     A(pn, li);
-    h = pn.prototype;
-    h.set = function(a, b) {
-        if (!(u(a) && 0 < a.length)) return this.log.$a(F("PubAdsService.set", [a, b]), this, null), this;
+    PubAdsService.prototype.set = function(a, b) {
+        if (!(isString(a) && 0 < a.length)) return this.log.$a(F("PubAdsService.set", [a, b]), this, null), this;
         this.L[a] = b;
         this.log.info(Ya(a, String(b), this.getName()), this, null);
         return this
     };
-    h.set = yo(21, pn.prototype.set);
-    h.get = function(a) {
+    PubAdsService.prototype.set = wrapFnForPerformance(21, PubAdsService.prototype.set);
+    PubAdsService.prototype.get = function(a) {
         return this.L[a]
     };
-    h.get = yo(22, pn.prototype.get);
-    h.getAttributeKeys = function() {
+    PubAdsService.prototype.get = wrapFnForPerformance(22, PubAdsService.prototype.get);
+    PubAdsService.prototype.getAttributeKeys = function() {
         var a = [];
         G(this.L, function(b, c) {
             a.push(c)
         });
         return a
     };
-    h.getAttributeKeys = yo(23, pn.prototype.getAttributeKeys);
-    h.display = function(a, b, c, d) {
+    PubAdsService.prototype.getAttributeKeys = wrapFnForPerformance(23, PubAdsService.prototype.getAttributeKeys);
+    PubAdsService.prototype.display = function(a, b, c, d) {
         this.enable();
-        a = c ? qn(a, b, c) : qn(a, b);
+        a = c ? defineSlot(a, b, c) : defineSlot(a, b);
         a.addService(this);
         d && a.setClickUrl(d);
-        rn(a.getSlotId().getDomId())
+        display(a.getSlotId().getDomId())
     };
-    h.display = yo(24, pn.prototype.display);
-    h.va = function() {
+    PubAdsService.prototype.display = wrapFnForPerformance(24, PubAdsService.prototype.display);
+    PubAdsService.prototype.va = function() {
         this.A || (Mi(), 0 < this.o.length ? this.J() : Yk(this.Ba, this));
         this.A = !0
     };
-    h.Ba = function() {
+    PubAdsService.prototype.Ba = function() {
         this.A || Mi();
         this.A = !0;
         this.j || this.J()
     };
-    h.getName = function() {
+    PubAdsService.prototype.getName = function() {
         return "publisher_ads"
     };
     var Mo = function(a, b) {
@@ -7495,7 +7545,7 @@
                 c.j[0].getAdUnitPath() in a.ga && (a.refresh(c.j, c.l), Array.prototype.splice.call(a.C, b, 1), b--)
             } else a.log.error(jb(), a)
     };
-    pn.prototype.J = function() {
+    PubAdsService.prototype.J = function() {
         if (!this.j) {
             var a = S();
             Ni(a);
@@ -7524,18 +7574,18 @@
             this.X && (Y(Z()).w = !0);
             cn(this.N);
             dn(this.ba);
-            B("pubadsReady", !0)
+            setProp2GoogleTagObj("pubadsReady", !0)
         }
     };
-    pn.prototype.J = yo(107, pn.prototype.J, function(a, b) {
-        ih(a, b)
+    PubAdsService.prototype.J = wrapFnForPerformance(107, PubAdsService.prototype.J, function(a, b) {
+        sendGPTException(a, b)
     });
-    pn.prototype.Ea = function(a) {
+    PubAdsService.prototype.Ea = function(a) {
         this.m || (a.U = !1);
         a.hb || un(this, a);
         li.prototype.Ea.call(this, a)
     };
-    pn.prototype.ja = function(a) {
+    PubAdsService.prototype.ja = function(a) {
         if (Ui().m && !this.m) this.log.error(lb(), this);
         else if (this.A && this.Ba(), this.j) vn(this), O(so, ko.G) ? (Oo(this, a), Mo(this, a)) : un(this, a) && Mo(this, a);
         else if (this.m || this.A && 0 == this.o.length) {
@@ -7572,37 +7622,36 @@
             if (a.j)
                 for (var c = b.getAttributeKeys(), d = 0; d < c.length; ++d) c[d] in jn ? a.j.addAdSenseSlotAttribute(b, jn[c[d]], String(b.get(c[d]))) : a.log.$a(qb(String(c[d]), String(b.get(c[d])), b.getAdUnitPath()), a, b)
         };
-    h = pn.prototype;
-    h.setCookieOptions = function(a) {
+    PubAdsService.prototype.setCookieOptions = function(a) {
         if (!v(a) || !Ug(a)) return this.log.$a(rb(String(a)), this), this;
         this.V = a;
         this.j && this.j.setCookieOptions(a);
         return this
     };
-    h.setCookieOptions = yo(17, pn.prototype.setCookieOptions);
-    h.setTagForChildDirectedTreatment = function(a) {
+    PubAdsService.prototype.setCookieOptions = wrapFnForPerformance(17, PubAdsService.prototype.setCookieOptions);
+    PubAdsService.prototype.setTagForChildDirectedTreatment = function(a) {
         if (0 !== a && 1 !== a) return this.log.$a(Qb(String(a)), this), this;
         this.M = a;
         this.j && this.j.setTagForChildDirectedTreatment(a);
         return this
     };
-    h.setTagForChildDirectedTreatment = yo(18, pn.prototype.setTagForChildDirectedTreatment);
-    h.clearTagForChildDirectedTreatment = function() {
+    PubAdsService.prototype.setTagForChildDirectedTreatment = wrapFnForPerformance(18, PubAdsService.prototype.setTagForChildDirectedTreatment);
+    PubAdsService.prototype.clearTagForChildDirectedTreatment = function() {
         this.M = -1;
         this.j && this.j.setTagForChildDirectedTreatment(-1);
         return this
     };
-    h.clearTagForChildDirectedTreatment = yo(19, pn.prototype.clearTagForChildDirectedTreatment);
-    h.setKidsFriendlyAds = function(a) {
+    PubAdsService.prototype.clearTagForChildDirectedTreatment = wrapFnForPerformance(19, PubAdsService.prototype.clearTagForChildDirectedTreatment);
+    PubAdsService.prototype.setKidsFriendlyAds = function(a) {
         if (0 !== a && 1 !== a) return this.log.$a(Vb(String(a)), this), this;
         this.Y = a;
         this.j && this.j.setKidsFriendlyAds(a);
         return this
     };
-    h.setKidsFriendlyAds = yo(18, pn.prototype.setKidsFriendlyAds);
-    h.setTargeting = function(a, b) {
+    PubAdsService.prototype.setKidsFriendlyAds = wrapFnForPerformance(18, PubAdsService.prototype.setKidsFriendlyAds);
+    PubAdsService.prototype.setTargeting = function(a, b) {
         var c = null;
-        u(b) ? c = [b] : t(b) ? c = b : ea(b) && (c = xd(b));
+        isString(b) ? c = [b] : isArray(b) ? c = b : isList(b) && (c = xd(b));
         var d = c ? c.join() : String(b);
         if (!u(a) || qc(Hc(a)) || !c) return this.log.$a(F("PubAdsService.setTargeting", [a, b]), this), this;
         this.v[a] = c;
@@ -7611,8 +7660,8 @@
             for (this.j.clearAttribute(a), b = 0; b < c.length; ++b) this.j.addAttribute(a, c[b]);
         return this
     };
-    h.setTargeting = yo(1, pn.prototype.setTargeting);
-    h.clearTargeting = function(a) {
+    PubAdsService.prototype.setTargeting = wrapFnForPerformance(1, PubAdsService.prototype.setTargeting);
+    PubAdsService.prototype.clearTargeting = function(a) {
         if (arguments.length) {
             if ("undefined" == typeof a) {
                 var b = new P("gpt_cleartargeting");
@@ -7628,45 +7677,45 @@
         this.j && this.j.clearAttribute(b);
         return this
     };
-    h.clearTargeting = yo(2, pn.prototype.clearTargeting);
-    h.getTargeting = function(a) {
-        return u(a) ? Object.prototype.hasOwnProperty.call(this.v, a) ? xd(this.v[a]) : [] : (this.log.$a(F("PubAdsService.getTargeting", [a]), this), [])
+    PubAdsService.prototype.clearTargeting = wrapFnForPerformance(2, PubAdsService.prototype.clearTargeting);
+    PubAdsService.prototype.getTargeting = function(a) {
+        return isString(a) ? Object.prototype.hasOwnProperty.call(this.v, a) ? xd(this.v[a]) : [] : (this.log.$a(F("PubAdsService.getTargeting", [a]), this), [])
     };
-    h.getTargeting = yo(38, pn.prototype.getTargeting);
-    h.getTargetingKeys = function() {
+    PubAdsService.prototype.getTargeting = wrapFnForPerformance(38, PubAdsService.prototype.getTargeting);
+    PubAdsService.prototype.getTargetingKeys = function() {
         return sn(this.v)
     };
-    h.getTargetingKeys = yo(39, pn.prototype.getTargetingKeys);
-    h.setCategoryExclusion = function(a) {
+    PubAdsService.prototype.getTargetingKeys = wrapFnForPerformance(39, PubAdsService.prototype.getTargetingKeys);
+    PubAdsService.prototype.setCategoryExclusion = function(a) {
         if (!u(a) || qc(Hc(a))) return this.log.$a(F("PubAdsService.setCategoryExclusion", [a]), this), this;
         ud(this.P, a);
         this.log.info(Nb(a), this);
         this.j && this.j.addPageCategoryExclusion(a);
         return this
     };
-    h.setCategoryExclusion = yo(3, pn.prototype.setCategoryExclusion);
-    h.clearCategoryExclusions = function() {
+    PubAdsService.prototype.setCategoryExclusion = wrapFnForPerformance(3, PubAdsService.prototype.setCategoryExclusion);
+    PubAdsService.prototype.clearCategoryExclusions = function() {
         this.P = [];
         this.log.info(Ob(), this);
         this.j && this.j.clearPageCategoryExclusions();
         return this
     };
-    h.clearCategoryExclusions = yo(4, pn.prototype.clearCategoryExclusions);
-    h.disableInitialLoad = function() {
+    PubAdsService.prototype.clearCategoryExclusions = wrapFnForPerformance(4, PubAdsService.prototype.clearCategoryExclusions);
+    PubAdsService.prototype.disableInitialLoad = function() {
         this.j ? this.log.$a(tb("disableInitialLoad", "pubads"), this) : this.W = !0
     };
-    h.disableInitialLoad = yo(5, pn.prototype.disableInitialLoad);
-    h.enableSingleRequest = function() {
+    PubAdsService.prototype.disableInitialLoad = wrapFnForPerformance(5, PubAdsService.prototype.disableInitialLoad);
+    PubAdsService.prototype.enableSingleRequest = function() {
         this.l && !this.u ? this.log.$a(sb("enableSingleRequest"), this) : td(this.w, "108809057") || td(this.w, "108809056") || (this.log.info(vb("single request"), this), this.u = !0);
         return this.u
     };
-    h.enableSingleRequest = yo(6, pn.prototype.enableSingleRequest);
+    PubAdsService.prototype.enableSingleRequest = wrapFnForPerformance(6, PubAdsService.prototype.enableSingleRequest);
     h.enableAsyncRendering = function() {
         this.l && !this.m ? this.log.$a(sb("enableAsyncRendering"), this) : (this.log.info(vb("asynchronous rendering"), this), this.m = !0);
         return this.m
     };
-    h.enableAsyncRendering = yo(7, pn.prototype.enableAsyncRendering);
-    h.enableSyncRendering = function() {
+    PubAdsService.prototype.enableAsyncRendering = wrapFnForPerformance(7, PubAdsService.prototype.enableAsyncRendering);
+    PubAdsService.prototype.enableSyncRendering = function() {
         if (this.l && this.m) this.log.$a(sb("enableSyncRendering"), this);
         else {
             this.log.info(vb("synchronous rendering"), this);
@@ -7675,18 +7724,18 @@
         }
         return !this.m
     };
-    h.enableSyncRendering = yo(8, pn.prototype.enableSyncRendering);
-    h.setCentering = function(a) {
+    PubAdsService.prototype.enableSyncRendering = wrapFnForPerformance(8, PubAdsService.prototype.enableSyncRendering);
+    PubAdsService.prototype.setCentering = function(a) {
         this.log.info(wb("centering", String(a)), this);
         this.T = a
     };
-    h.setCentering = yo(9, pn.prototype.setCentering);
-    h.setPublisherProvidedId = function(a) {
+    PubAdsService.prototype.setCentering = wrapFnForPerformance(9, PubAdsService.prototype.setCentering);
+    PubAdsService.prototype.setPublisherProvidedId = function(a) {
         this.l ? this.log.$a(ub("setPublisherProvidedId", a), this) : (this.log.info(wb("PPID", a), this), this.Z = a);
         return this
     };
-    h.setPublisherProvidedId = yo(20, pn.prototype.setPublisherProvidedId);
-    h.definePassback = function(a, b) {
+    PubAdsService.prototype.setPublisherProvidedId = wrapFnForPerformance(20, PubAdsService.prototype.setPublisherProvidedId);
+    PubAdsService.prototype.definePassback = function(a, b) {
         if (!u(a) || 0 >= a.length || !b) return this.log.error(F("PubAdsService.definePassback", [a, b])), null;
         var c = Yg(a),
             d = S();
@@ -7695,8 +7744,8 @@
         Ei(d);
         return new mn(a, b, this)
     };
-    h.definePassback = yo(10, pn.prototype.definePassback);
-    h.defineOutOfPagePassback = yo(35, function(a) {
+    PubAdsService.prototype.definePassback = wrapFnForPerformance(10, PubAdsService.prototype.definePassback);
+    PubAdsService.prototype.defineOutOfPagePassback = wrapFnForPerformance(35, function(a) {
         a = this.definePassback(a, [1, 1]);
         a.wa(!0);
         return a
@@ -7705,8 +7754,7 @@
         a.Ba();
         a.j ? a.j.passback(b) : (a.log.info(nb(b.getAdUnitPath(), "GPT"), a, b), a.I.push(b))
     };
-    h = pn.prototype;
-    h.refresh = function(a, b) {
+    PubAdsService.prototype.refresh = function(a, b) {
         if (a && !t(a) || b && (!y(b) || b.changeCorrelator && !fa(b.changeCorrelator))) this.log.$a(F("PubAdsService.refresh", od([a, b], r)), this);
         else {
             var c = null;
@@ -7720,66 +7768,66 @@
                 b))) : this.log.$a(yb(), this)
         }
     };
-    h.refresh = yo(11, pn.prototype.refresh);
-    h.enableVideoAds = function() {
+    PubAdsService.prototype.refresh = wrapFnForPerformance(11, PubAdsService.prototype.refresh);
+    PubAdsService.prototype.enableVideoAds = function() {
         this.U = !0;
         wn(this)
     };
-    h.enableVideoAds = yo(12, pn.prototype.enableVideoAds);
-    h.setVideoContent = function(a, b) {
+    PubAdsService.prototype.enableVideoAds = wrapFnForPerformance(12, PubAdsService.prototype.enableVideoAds);
+    PubAdsService.prototype.setVideoContent = function(a, b) {
         this.U = !0;
         this.oa = a;
         this.ha = b;
         wn(this)
     };
-    h.setVideoContent = yo(13, pn.prototype.setVideoContent);
-    h.getVideoContent = function() {
+    PubAdsService.prototype.setVideoContent = wrapFnForPerformance(13, PubAdsService.prototype.setVideoContent);
+    PubAdsService.prototype.getVideoContent = function() {
         return this.j ? this.j.getVideoContentInformation() : null
     };
-    h.getVideoContent = yo(30, pn.prototype.getVideoContent);
+    h.getVideoContent = wrapFnForPerformance(30, PubAdsService.prototype.getVideoContent);
     var wn = function(a) {
             a.U && a.j && a.j.setVideoContentInformation(a.oa, a.ha)
         },
         xn = function(a) {
             a.j && a.j.setCorrelator(-1 == a.D ? void 0 : a.D)
         };
-    h = pn.prototype;
-    h.getCorrelator = function() {
+
+    PubAdsService.prototype.getCorrelator = function() {
         return 0 == this.getSlots().length ? "not_available" : this.j ? this.j.getCorrelator() : "not_loaded"
     };
-    h.getCorrelator = yo(27, pn.prototype.getCorrelator);
-    h.setCorrelator = function(a) {
+    PubAdsService.prototype.getCorrelator = wrapFnForPerformance(27, PubAdsService.prototype.getCorrelator);
+    PubAdsService.prototype.setCorrelator = function(a) {
         if (Lf(window)) return this;
         if (!Ug(a) || 0 === a) return this.log.$a(Ub(String(a)), this), this;
         this.D = a;
         xn(this);
         return this
     };
-    h.setCorrelator = yo(28, pn.prototype.setCorrelator);
-    h.updateCorrelator = function() {
+    PubAdsService.prototype.setCorrelator = wrapFnForPerformance(28, PubAdsService.prototype.setCorrelator);
+    PubAdsService.prototype.updateCorrelator = function() {
         this.D = -1;
         xn(this);
         return this
     };
-    h.updateCorrelator = yo(25, pn.prototype.updateCorrelator);
-    h.isAdRequestFinished = function() {
+    PubAdsService.prototype.updateCorrelator = wrapFnForPerformance(25, PubAdsService.prototype.updateCorrelator);
+    PubAdsService.prototype.isAdRequestFinished = function() {
         return this.j ? this.j.isAdRequestFinished() : !1
     };
-    h.isAdRequestFinished = yo(29, pn.prototype.isAdRequestFinished);
-    h.collapseEmptyDivs = function(a) {
+    PubAdsService.prototype.isAdRequestFinished = wrapFnForPerformance(29, PubAdsService.prototype.isAdRequestFinished);
+    PubAdsService.prototype.collapseEmptyDivs = function(a) {
         this.H ? this.log.$a(Jb(), this) : this.l ? this.log.$a(sb("collapseEmptyDivs"), this) : (this.R = !!a, this.log.info(Ib(String(this.R)), this), this.H = !0);
         return this.H
     };
-    h.collapseEmptyDivs = yo(14, pn.prototype.collapseEmptyDivs);
-    h.clear = function(a) {
+    PubAdsService.prototype.collapseEmptyDivs = wrapFnForPerformance(14, PubAdsService.prototype.collapseEmptyDivs);
+    PubAdsService.prototype.clear = function(a) {
         if (!this.j) return this.log.$a(Ab(), this), !1;
         var b = null;
         if (a && (b = yn(this, a), 0 == b.length)) return this.log.$a(F("PubAdsService.clear", od([a], r)), this), !1;
         this.log.info(Db(), this);
         return this.j.clearSlotContents(b)
     };
-    h.clear = yo(15, pn.prototype.clear);
-    h.setLocation = function(a, b, c) {
+    PubAdsService.prototype.clear = wrapFnForPerformance(15, PubAdsService.prototype.clear);
+    PubAdsService.prototype.setLocation = function(a, b, c) {
         var d = "role:1 producer:12";
         if (r(b)) {
             if (!v(a)) return this.log.$a(Gb("Latitude")), this;
@@ -7820,41 +7868,41 @@
         this.O = "a " + d;
         return this
     };
-    h.setLocation = yo(16, pn.prototype.setLocation);
-    h.getVersion = function() {
+    PubAdsService.prototype.setLocation = wrapFnForPerformance(16, PubAdsService.prototype.setLocation);
+    PubAdsService.prototype.getVersion = function() {
         if (this.j) return this.j.getVersion()
     };
-    h.forceExperiment = function(a) {
+    PubAdsService.prototype.forceExperiment = function(a) {
         this.l ? this.log.$a(ub("forceExperiment", a), this) : this.w.push(a)
     };
-    var hi = function() {
+    var pubads = function() {
             var a = Ui(),
                 b = Ti(a, "publisher_ads");
             if (!b) {
-                var c = b = new pn;
+                var c = b = new PubAdsService;
                 a.j[c.getName()] = c
             }
             return b
         },
-        hi = yo(26, hi),
+        pubads = wrapFnForPerformance(26, pubads),
         yn = function(a, b) {
             for (var c = [], d = 0; d < b.length; ++d) {
                 var e = b[d];
-                e instanceof gj ? e.R || c.push(e) : a.log.$a(Kb(String(d)), a)
+                e instanceof Slot ? e.R || c.push(e) : a.log.$a(Kb(String(d)), a)
             }
             return c
         };
-    pn.prototype.markAsAmp = function() {
+    PubAdsService.prototype.markAsAmp = function() {
         this.X = !0;
         this.j && (Y(Z()).w = !0)
     };
-    pn.prototype.setSafeFrameConfig = function(a) {
+    PubAdsService.prototype.setSafeFrameConfig = function(a) {
         if (a && y(a)) {
             if (a = di(a)) this.ba = a
         } else this.log.error(F("PubAdsService.setSafeFrameConfig", [a]), this);
         return this
     };
-    pn.prototype.setSafeFrameConfig = yo(37, pn.prototype.setSafeFrameConfig);
+    PubAdsService.prototype.setSafeFrameConfig = wrapFnForPerformance(37, PubAdsService.prototype.setSafeFrameConfig);
     var zn = function(a, b) {
         var c = a.getSlots(),
             d = od(c, function(a) {
@@ -7866,34 +7914,33 @@
             vd(c, a)
         }))
     };
-    h = pn.prototype;
-    h.setForceSafeFrame = function(a) {
+    PubAdsService.prototype.setForceSafeFrame = function(a) {
         if (!fa(a)) return this.log.$a(Fb(String(a)), this), this;
         this.N = a;
         this.j && cn(this.N);
         return this
     };
-    h.setForceSafeFrame = yo(36, pn.prototype.setForceSafeFrame);
-    h.enableChromeInterventionSignals = function() {
+    PubAdsService.prototype.setForceSafeFrame = wrapFnForPerformance(36, PubAdsService.prototype.setForceSafeFrame);
+    PubAdsService.prototype.enableChromeInterventionSignals = function() {
         J.getInstance().set(73, 1)
     };
-    h.markAsGladeControl = function() {
+    PubAdsService.prototype.markAsGladeControl = function() {
         this.forceExperiment("108809101")
     };
-    h.markAsGladeOptOut = function() {
+    PubAdsService.prototype.markAsGladeOptOut = function() {
         this.forceExperiment("108809110")
     };
-    B("pubads", hi);
-    var An = function() {
+    setProp2GoogleTagObj("pubads", pubads);
+    var SlotManager = function() {
             this.j = {};
             this.m = {};
             this.l = {};
-            this.o = ua()
+            this.o = getEventLog()
         },
         Bn = function(a, b, c, d) {
             if (!u(b) || 0 >= b.length || !c) return null;
             b in a.j || (a.j[b] = [], a.m[b] = 0);
-            c = new gj(b, a.m[b], c, d);
+            c = new Slot(b, a.m[b], c, d);
             a.m[b]++;
             d = c.getSlotId().getDomId();
             if (a.l[d]) return a.o.error(Ta(d)), null;
@@ -7935,16 +7982,16 @@
         En = function(a, b) {
             if (b && !t(b)) return a.o.$a(F("googletag.destroySlots", [b])), !1;
             b ? (zd(b), b = od(b, function(a) {
-                return a instanceof gj && !a.R
+                return a instanceof Slot && !a.R
             })) : b = Cn(a);
             if (!b || 0 == b.length) return !1;
             zn(hi(), b);
             Dn(a, b);
             return !0
         };
-    An.prototype.u = function(a, b) {
+    SlotManager.prototype.u = function(a, b) {
         b = b || 0;
-        a = u(a) && this.j[a] || [];
+        a = isString(a) && this.j[a] || [];
         return 0 <= b && b < a.length && (a = a[b], a.getSlotId().getInstance() == b) ? a : null
     };
     var Fn = function(a, b) {
@@ -7952,21 +7999,22 @@
                 return td(a, b)
             })
         },
-        Gn = function() {
-            var a = ma();
-            return a.slot_manager_instance || (a.slot_manager_instance = new An)
+        getSlotManagerInstance = function() {
+            var a = getGoogleTagObj();
+            return a.slot_manager_instance || (a.slot_manager_instance = new SlotManager)
         },
-        qn = function(a, b, c) {
+        //adUnitPath, size, opt_div
+        defineSlot = function(adUnitPath, size, opt_div) {
             try {
-                var d = Gn();
-                return d && Bn(d, a, b, c)
+                var d = getSlotManagerInstance();
+                return d && Bn(d, adUnitPath, size, opt_div)
             } catch (e) {
                 R(74, e)
             }
         };
-    B("defineOutOfPageSlot", function(a, b) {
+    setProp2GoogleTagObj("defineOutOfPageSlot", function(a, b) {
         try {
-            var c = Gn();
+            var c = getSlotManagerInstance();
             if (!c) return null;
             var d = Bn(c, a, [1, 1], b);
             return d ? (d.wa(!0), d) : null
@@ -7974,35 +8022,41 @@
             R(73, e)
         }
     });
-    B("defineSlot", qn);
-    B("defineUnit", qn);
-    B("destroySlots", function(a) {
+    setProp2GoogleTagObj("defineSlot", defineSlot);
+    setProp2GoogleTagObj("defineUnit", defineSlot);
+    setProp2GoogleTagObj("destroySlots", function(a) {
         try {
-            var b = Gn();
+            var b = getSlotManagerInstance();
             return !(!b || !En(b, a))
         } catch (c) {
             R(75, c)
         }
     });
-    An.prototype.find = An.prototype.u;
-    An.getInstance = Gn;
-    var rn = function(a) {
+    SlotManager.prototype.find = SlotManager.prototype.u;
+    SlotManager.getInstance = getSlotManagerInstance;
+    var display = function(div) {
         try {
-            var b = ua();
-            if (u(a)) {
-                var c, d = Gn();
-                if (c = d.l[a] ? d.l[a] : null)
-                    if (c.sa = !0, c.U && !c.hasWrapperDiv()) c.j.$a(Qa(c.C, c.m.getDomId()), null, c);
-                    else
-                        for (a = 0; a < c.u.length; ++a) c.u[a].l && c.u[a].ja(c);
-                else b.error(Sa(String(a)))
-            } else b.error(Ra(String(a)))
+            var b = getEventLog();
+            if (isString(div)) {
+                var c, d = getSlotManagerInstance();
+                if (c = d.l[div] ? d.l[div] : null) {
+                    if (c.sa = !0, c.U && !c.hasWrapperDiv()) {
+                        c.j.$a(Qa(c.C, c.m.getDomId()), null, c);
+                    } else {
+                        for (i = 0; i < c.u.length; ++i) c.u[i].l && c.u[i].ja(c);
+                    }
+                } else {
+                    b.error(Sa(String(div)))
+                }
+            } else {
+                b.error(Ra(String(div)))
+            }
         } catch (e) {
             R(95, e)
         }
     };
-    B("display", rn);
-    var Hn = function() {
+    setProp2GoogleTagObj("display", display);
+    var CompanionAds = function() {
         li.call(this);
         this.H = !0;
         this.m = this.w = !1;
@@ -8015,9 +8069,9 @@
         this.u = {}
     };
     A(Hn, li);
-    h = Hn.prototype;
+    h = CompanionAds.prototype;
     h.set = function(a, b) {
-        u(a) && 0 < a.length ? (this.u[a] = b, this.log.info(Ya(a, String(b), this.getName()), this, null)) : this.log.$a(Za(String(a), String(b), this.getName()), this, null);
+        isString(a) && 0 < a.length ? (this.u[a] = b, this.log.info(Ya(a, String(b), this.getName()), this, null)) : this.log.$a(Za(String(a), String(b), this.getName()), this, null);
         return this
     };
     h.get = function(a) {
@@ -8032,10 +8086,10 @@
     };
     h.display = function(a, b, c, d) {
         this.enable();
-        a = c ? qn(a, b, c) : qn(a, b);
+        a = c ? defineSlot(a, b, c) : defineSlot(a, b);
         a.addService(this);
         d && a.setClickUrl(d);
-        rn(a.getSlotId().getDomId())
+        display(a.getSlotId().getDomId())
     };
     h.va = function() {
         this.H ? this.I() : this.ka || (p.document.write('<script type="text/javascript" src="' + Wg() + '">\x3c/script>'), this.ka = !0)
@@ -8043,20 +8097,20 @@
     h.enableSyncLoading = function() {
         this.H = !1
     };
-    h.enableSyncLoading = yo(58, Hn.prototype.enableSyncLoading);
+    h.enableSyncLoading = wrapFnForPerformance(58, CompanionAds.prototype.enableSyncLoading);
     h.setRefreshUnfilledSlots = function(a) {
-        fa(a) && (this.w = a)
+        isBoolean(a) && (this.w = a)
     };
-    h.setRefreshUnfilledSlots = yo(59, Hn.prototype.setRefreshUnfilledSlots);
+    h.setRefreshUnfilledSlots = wrapFnForPerformance(59, CompanionAds.prototype.setRefreshUnfilledSlots);
     h.setClearUnfilledSlots = function(a) {
-        fa(a) && (this.m = a)
+        isBoolean(a) && (this.m = a)
     };
-    h.setClearUnfilledSlots = yo(68, Hn.prototype.setClearUnfilledSlots);
+    h.setClearUnfilledSlots = wrapFnForPerformance(68, CompanionAds.prototype.setClearUnfilledSlots);
     h.notifyUnfilledSlots = function(a) {
         if (this.w) In(this, Jn(this, a));
         else if (this.m) {
             a = Jn(this, a);
-            var b = hi();
+            var b = pubads();
             if (b.l) {
                 b.clear(a);
                 for (var c = 0; c < a.length; ++c) {
@@ -8066,9 +8120,9 @@
             } else this.log.error(db("PubAds", "clear"))
         }
     };
-    h.notifyUnfilledSlots = yo(69, Hn.prototype.notifyUnfilledSlots);
+    h.notifyUnfilledSlots = wrapFnForPerformance(69, CompanionAds.prototype.notifyUnfilledSlots);
     h.isRoadblockingSupported = function() {
-        var a = hi();
+        var a = pubads();
         if (!a.l) return !1;
         var a = a.getSlots(),
             b = this.getSlots();
@@ -8083,31 +8137,31 @@
         }
         return !0
     };
-    h.isRoadblockingSupported = yo(111, Hn.prototype.isRoadblockingSupported);
+    h.isRoadblockingSupported = wrapFnForPerformance(111, CompanionAds.prototype.isRoadblockingSupported);
     h.refreshAllSlots = function() {
         this.w && In(this, null)
     };
-    h.refreshAllSlots = yo(60, Hn.prototype.refreshAllSlots);
+    h.refreshAllSlots = wrapFnForPerformance(60, CompanionAds.prototype.refreshAllSlots);
     h.setVideoSession = function(a, b, c, d) {
         this.D = a;
         this.A = b;
         this.C = c;
         this.o = d
     };
-    h.setVideoSession = yo(61, Hn.prototype.setVideoSession);
+    h.setVideoSession = wrapFnForPerformance(61, CompanionAds.prototype.setVideoSession);
     h.getDisplayAdsCorrelator = function() {
-        return hi().getCorrelator()
+        return pubads().getCorrelator()
     };
-    h.getDisplayAdsCorrelator = yo(62, Hn.prototype.getDisplayAdsCorrelator);
+    h.getDisplayAdsCorrelator = wrapFnForPerformance(62, CompanionAds.prototype.getDisplayAdsCorrelator);
     h.getVideoStreamCorrelator = function() {
         var a;
-        a = hi();
+        a = pubads();
         a.j ? (a = a.j.getVideoStreamCorrelator(), a = isNaN(a) ? 0 : a) : a = 0;
         return a
     };
-    h.getVideoStreamCorrelator = yo(63, Hn.prototype.getVideoStreamCorrelator);
+    h.getVideoStreamCorrelator = wrapFnForPerformance(63, CompanionAds.prototype.getVideoStreamCorrelator);
     var In = function(a, b) {
-        var c = hi();
+        var c = pubads();
         if (c.l) {
             if (a.o) {
                 if (!a.isRoadblockingSupported()) {
@@ -8139,13 +8193,13 @@
             } else c.log.$a(yb(), c)
         } else a.log.error(db("PubAds", "refresh"))
     };
-    Hn.prototype.isSlotAPersistentRoadblock = function(a) {
-        var b = hi();
+    CompanionAds.prototype.isSlotAPersistentRoadblock = function(a) {
+        var b = pubads();
         if (b.l && Fn(Gn(), a)) return b.j ? b.j.isSlotAPersistentRoadblock(a) : !1;
         this.log.error(eb());
         return !1
     };
-    Hn.prototype.isSlotAPersistentRoadblock = yo(64, Hn.prototype.isSlotAPersistentRoadblock);
+    CompanionAds.prototype.isSlotAPersistentRoadblock = wrapFnForPerformance(64, CompanionAds.prototype.isSlotAPersistentRoadblock);
     var Jn = function(a, b) {
         for (var c = a.getSlotIdMap(), d = [], e = 0; e < b.length; ++e) {
             var f = b[e];
@@ -8153,25 +8207,25 @@
         }
         return d
     };
-    Hn.prototype.getName = function() {
+    CompanionAds.prototype.getName = function() {
         return "companion_ads"
     };
     var Vg = function() {
         return Xg() + "//pagead2.googlesyndication.com/pagead/show_companion_ad.js"
     };
-    Hn.prototype.I = yo(70, function() {
+    CompanionAds.prototype.I = wrapFnForPerformance(70, function() {
         if (!this.ta) {
             var a = document,
                 b = Vg();
             this.log.info(gb("GPT CompanionAds"), this);
-            hc(a, b);
+            appendScript(a, b);
             this.ta = !0
         }
     }, function(a, b) {
-        ih(a, b);
+        sendGPTException(a, b);
         this.log.error(hb("GPT CompanionAds"), this)
     });
-    Hn.prototype.onImplementationLoaded = yo(65, function() {
+    CompanionAds.prototype.onImplementationLoaded = wrapFnForPerformance(65, function() {
         this.log.info(ib("GPT CompanionAds"), this);
         this.ka = !0
     });
@@ -8186,62 +8240,60 @@
         }
         return !1
     };
-    h = Hn.prototype;
-    h.ja = function(a) {
+    CompanionAds.prototype.ja = function(a) {
         Kn(this, a)
     };
-    h.fillSlot = function(a, b, c, d) {
-        return Fn(Gn(), a) && u(b) && 0 < b.length ? (this.v[a.getSlotId().getId()] = b, null != c && null != d && (this.j[a.getSlotId().getId()] = [c, d]), Kn(this, a)) : !1
+    CompanionAds.prototype.fillSlot = function(a, b, c, d) {
+        return Fn(Gn(), a) && isString(b) && 0 < b.length ? (this.v[a.getSlotId().getId()] = b, null != c && null != d && (this.j[a.getSlotId().getId()] = [c, d]), Kn(this, a)) : !1
     };
-    h.fillSlot = yo(66, Hn.prototype.fillSlot);
-    h.slotRenderEnded = function(a, b, c) {
+    CompanionAds.prototype.fillSlot = wrapFnForPerformance(66, CompanionAds.prototype.fillSlot);
+    CompanionAds.prototype.slotRenderEnded = function(a, b, c) {
         var d = null;
         null != b && null != c && (d = [b, c]);
         a = new gi(a, !1, d, null, null, null, null, null, this.getName());
         mi(this, "slotRenderEnded", a)
     };
-    h.slotRenderEnded = yo(67, Hn.prototype.slotRenderEnded);
-    var Po = function() {
+    CompanionAds.prototype.slotRenderEnded = wrapFnForPerformance(67, CompanionAds.prototype.slotRenderEnded);
+    var companionAds = function() {
             var a = Ui(),
                 b = Ti(a, "companion_ads");
             if (!b) {
-                var c = b = new Hn;
+                var c = b = new CompanionAds;
                 a.j[c.getName()] = c
             }
             return b
         },
-        Po = yo(57, Po);
-    B("companionAds", Po);
+        companionAds = wrapFnForPerformance(57, companionAds);
+    setProp2GoogleTagObj("companionAds", companionAds);
     var Ln = function() {
         li.call(this);
         this.j = {};
         this.m = {}
     };
     A(Ln, li);
-    h = Ln.prototype;
-    h.getName = function() {
+    Ln.prototype.getName = function() {
         return "content"
     };
-    h.set = function(a, b) {
-        u(a) && 0 < a.length ? (this.j[a] = b, this.log.info(Ya(a, String(b), this.getName()), this, null)) : this.log.$a(Za(String(a), String(b), this.getName()), this, null);
+    Ln.prototype.set = function(a, b) {
+        isString(a) && 0 < a.length ? (this.j[a] = b, this.log.info(Ya(a, String(b), this.getName()), this, null)) : this.log.$a(Za(String(a), String(b), this.getName()), this, null);
         return this
     };
-    h.get = function(a) {
+    Ln.prototype.get = function(a) {
         return this.j[a]
     };
-    h.getAttributeKeys = function() {
+    Ln.prototype.getAttributeKeys = function() {
         var a = [];
         G(this.j, function(b, c) {
             a.push(c)
         });
         return a
     };
-    h.display = function(a, b, c, d) {
+    Ln.prototype.display = function(a, b, c, d) {
         this.enable();
-        a = c ? qn(a, b, c) : qn(a, b);
+        a = c ? defineSlot(a, b, c) : defineSlot(a, b);
         a.addService(this);
         d && a.setClickUrl(d);
-        rn(a.getSlotId().getDomId())
+        display(a.getSlotId().getDomId())
     };
     var Mn = function(a, b) {
         var c = b && b.getSlotId().getId();
@@ -8255,12 +8307,12 @@
     };
     Ln.prototype.setContent = function(a, b) {
         try {
-            Fn(Gn(), a) && u(b) && 0 < b.length && (this.m[a.getSlotId().getId()] = b, Mn(this, a))
+            Fn(Gn(), a) && isString(b) && 0 < b.length && (this.m[a.getSlotId().getId()] = b, Mn(this, a))
         } catch (c) {
             R(72, c)
         }
     };
-    B("content", function() {
+    setProp2GoogleTagObj("content", function() {
         try {
             var a = Ui(),
                 b = Ti(a, "content");
@@ -8279,7 +8331,7 @@
         Qn = function() {
             if (!Pn) {
                 var a = Xg() + "//publisherconsole.appspot.com/js/loader.js";
-                hc(document, a);
+                appendScript(document, a);
                 Pn = !0
             }
         },
@@ -8309,38 +8361,38 @@
         },
         Sn = function() {
             Vc(window, "message", function(a) {
-                a.source == window && "gpt_open_pubconsole" == a.data.type && (a = a.data.slotDomId) && Un(a)
+                a.source == window && "gpt_open_pubconsole" == a.data.type && (a = a.data.slotDomId) && openConsole(a)
             })
         },
-        Un = function(a) {
+        openConsole = function(a) {
             window.googletag && window.googletag.console ? window.googletag.console.openConsole(a) : (a && (Nn = a), On = !0, Qn())
         };
     "complete" === document.readyState ? Tn() : na(window, Tn);
-    B("disablePublisherConsole", function() {
+    setProp2GoogleTagObj("disablePublisherConsole", function() {
         try {
-            ma()._pubconsole_disable_ = !0
+            getGoogleTagObj()._pubconsole_disable_ = !0
         } catch (a) {
             R(93, a)
         }
     });
-    B("onPubConsoleJsLoad", function() {
+    setProp2GoogleTagObj("onPubConsoleJsLoad", function() {
         On && (window.googletag.console.openConsole(Nn), Nn = null, On = !1)
     });
-    B("openConsole", Un);
-    var Vn = function() {
+    setProp2GoogleTagObj("openConsole", openConsole);
+    var SizeMapping = function() {
         this.j = [];
         this.m = !1;
-        this.l = ua()
+        this.l = getEventLog()
     };
-    Vn.prototype.addSize = function(a, b) {
+    SizeMapping.prototype.addSize = function(a, b) {
         try {
             var c;
             if (!(c = !Wi(a) || "fluid" == a)) {
                 var d;
                 if (!(d = Wi(b))) {
                     var e;
-                    if (e = t(b)) a: {
-                        for (var f = b.length, g = u(b) ? b.split("") : b, k = 0; k < f; k++)
+                    if (e = isArray(b)) a: {
+                        for (var f = b.length, g = isString(b) ? b.split("") : b, k = 0; k < f; k++)
                             if (k in g && !Wi.call(void 0, g[k])) {
                                 e = !1;
                                 break a
@@ -8358,7 +8410,7 @@
             R(88, l)
         }
     };
-    Vn.prototype.build = function() {
+    SizeMapping.prototype.build = function() {
         try {
             if (this.m) return this.l.$a(Wa()), null;
             Dd(this.j);
@@ -8382,31 +8434,47 @@
         }
         return b
     };
-    B("sizeMapping", function() {
+    setProp2GoogleTagObj("sizeMapping", function() {
         try {
-            return new Vn
+            return new SizeMapping()
         } catch (a) {
             R(90, a)
         }
     });
 
+    // 执行script节点中其他内容，通过googletag_executed来防止重复执行
     function Wn() {
         H(document.getElementsByTagName("script"), function(a) {
             var b = a.src;
-            b && (0 <= b.indexOf("/tag/js/gpt.js") || 0 <= b.indexOf("/tag/js/gpt_mobile.js")) && a.innerHTML && !a.googletag_executed && (a.googletag_executed = !0, eval(a.innerHTML))
+            if (
+                b
+                && (
+                    0 <= b.indexOf("/tag/js/gpt.js")
+                    || 0 <= b.indexOf("/tag/js/gpt_mobile.js")
+                )
+                && a.innerHTML
+                && !a.googletag_executed
+            ) {
+                a.googletag_executed = true
+                eval(a.innerHTML)
+            }
         })
     }
 
-    function Xn() {
+    function go() {
         try {
-            nc(window.location.href) && (cg = !0, J.getInstance().set(38, 1));
+            isDebug(window.location.href) && (cg = !0, J.getInstance().set(38, 1));
             var a = S();
-            B("apiReady", !0);
+            setProp2GoogleTagObj("apiReady", !0);
+
+            // 真正的实行函数bootstrap
             O(Kg, rg.G) && "complete" != document.readyState ? na(window, function() {
                 window.setTimeout(function() {
-                    kh()
+                    bootstrap()
                 }, 0)
-            }) : kh();
+            }) : bootstrap();
+
+            // 接下来应该是一些跟性能相关的监测代码
             Wn();
             lk(kk.getInstance(), vg.Ua);
             mk();
@@ -8418,8 +8486,11 @@
             R(106, c)
         }
     }
-    window.googletag.evalScripts ? window.googletag.evalScripts() : (B("evalScripts", function() {
-        Wn()
-    }), Xn());
+    if (window.googletag.evalScripts) {
+        window.googletag.evalScripts()
+    } else {
+        setProp2GoogleTagObj("evalScripts", function() {
+            // 执行google_tag的扩展代码
+            Wn()
+        }), go());
 }).call(this.googletag && googletag.fifWin ? googletag.fifWin.parent : this)
-```
