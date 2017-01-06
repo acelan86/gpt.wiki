@@ -1,3 +1,4 @@
+```javascript
 (function() {
     var window = this,
         document = this.document;
@@ -8494,3 +8495,4 @@
             Wn()
         }), go());
 }).call(this.googletag && googletag.fifWin ? googletag.fifWin.parent : this)
+```
